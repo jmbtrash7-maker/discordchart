@@ -1,0 +1,2962 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131722">
+<title>Chart Live · kleine Runde</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232962ff'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0c0e15;--chart:#131722;--panel:#1e222d;--panel2:#252a37;--line:#2a2e39;--line2:#363a45;
+  --txt:#d1d4dc;--txt2:#b2b5be;--mut:#787b86;--acc:#2962ff;--acc2:#1e53e5;--accbg:rgba(41,98,255,.14);
+  --green:#089981;--red:#f23645;--orange:#ff9800;--yellow:#ffeb3b;
+  --r:8px;--font:-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+input,select,textarea{background:var(--chart);border:1px solid var(--line2);border-radius:6px;padding:9px 11px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+.hidden{display:none!important}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 14px;border-radius:6px;font-weight:600;font-size:13px;border:1px solid var(--line2);background:var(--panel);color:var(--txt);white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--panel2)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.primary:hover{background:var(--acc2)}
+.btn.danger{background:rgba(242,54,69,.14);border-color:rgba(242,54,69,.5);color:#ff6b77}
+.btn.danger:hover{background:rgba(242,54,69,.24)}
+.btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{height:28px;padding:0 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.ib{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--txt2);position:relative}
+.ib:hover{background:var(--panel2);color:#fff}
+.ib.on{background:var(--accbg);color:#5b8cff}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em}
+.pill.open{background:rgba(8,153,129,.16);color:#2ec4a6}
+.pill.locked{background:rgba(255,152,0,.16);color:#ffb547}
+.pill.closed{background:rgba(242,54,69,.15);color:#ff6b77}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:#fff}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.logo svg{width:17px;height:17px;stroke:#fff;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sp{flex:1}
+.err{color:#ff6b77}
+.muted{color:var(--mut)}
+
+/* ---------- Setup ---------- */
+#setup{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;
+  background:radial-gradient(1200px 600px at 70% -10%,rgba(41,98,255,.16),transparent 60%),var(--bg)}
+.card{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.card h1{font-size:22px;margin:18px 0 4px;color:#fff;letter-spacing:-.02em}
+.card .sub{color:var(--mut);margin:0 0 22px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--txt2);margin:16px 0 6px}
+.swrow{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.sw.on{border-color:#fff}
+details.adm{margin-top:16px;color:var(--mut);font-size:13px}
+details.adm summary{cursor:pointer}
+#setupMsg{min-height:20px;margin-top:12px;font-size:13px}
+
+/* ---------- Lobby ---------- */
+#lobby{position:fixed;inset:0;overflow:auto;background:radial-gradient(1000px 500px at 85% -20%,rgba(41,98,255,.13),transparent 60%),var(--bg)}
+.lb-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 24px;background:rgba(12,14,21,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.me-chip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--txt2)}
+.me-chip i{width:9px;height:9px;border-radius:50%;display:block}
+.adm-badge{font-size:11px;font-weight:700;color:#ffb547;background:rgba(255,152,0,.14);padding:2px 7px;border-radius:5px}
+.lb-main{max-width:1040px;margin:0 auto;padding:34px 24px 60px}
+.hero h1{font-size:30px;line-height:1.15;margin:0 0 8px;color:#fff;letter-spacing:-.03em}
+.hero p{margin:0;color:var(--mut);font-size:15px}
+.lb-sec{margin-top:30px}
+.lb-sec h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px;font-weight:700}
+.feat{display:flex;align-items:center;gap:18px;padding:20px;border-radius:12px;background:linear-gradient(135deg,rgba(41,98,255,.16),rgba(41,98,255,.04));border:1px solid rgba(41,98,255,.35)}
+.feat .ico{width:46px;height:46px;border-radius:11px;background:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+.feat .ico svg{width:24px;height:24px;stroke:#fff}
+.feat h3{margin:0 0 3px;font-size:17px;color:#fff}
+.feat .meta{display:flex;gap:10px;align-items:center;color:var(--txt2);font-size:13px;flex-wrap:wrap}
+.create{display:flex;gap:10px;max-width:560px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.rc{padding:16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;transition:border-color .12s,transform .12s}
+.rc:hover{border-color:var(--line2);transform:translateY(-1px)}
+.rc h3{margin:0;font-size:15px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc .meta{font-size:12.5px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.live-dot{display:inline-flex;align-items:center;gap:5px;color:#ff6b77;font-weight:600}
+.live-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(242,54,69,.25);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(242,54,69,0)}}
+.grid .empty{grid-column:1/-1}
+.empty{padding:26px;border:1px dashed var(--line2);border-radius:10px;color:var(--mut);text-align:center}
+.usage{padding:16px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.bar{height:8px;border-radius:99px;background:var(--chart);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+.adm-list{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.adm-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;background:var(--chart);font-size:13px}
+
+/* ---------- Raum ---------- */
+#room{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--chart)}
+#topbar{height:50px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:6}
+.rtitle{display:flex;align-items:center;gap:10px;min-width:0}
+#rName{font-weight:700;color:#fff;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.liveinfo{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--txt2);margin-left:6px;white-space:nowrap}
+.liveinfo b{color:#fff}
+#peopleCount{font-size:11px;font-weight:700;margin-left:2px}
+#peopleBtn{width:auto;padding:0 9px;gap:4px}
+.hdot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 2px var(--panel)}
+#netBanner{position:absolute;left:50%;top:56px;transform:translateX(-50%);background:#3a2a00;border:1px solid #6b4e00;color:#ffd27a;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;z-index:20}
+#main{flex:1;display:flex;min-height:0}
+#leftbar{width:50px;flex:none;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+#leftbar::-webkit-scrollbar{display:none}
+.lt{width:40px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--txt2);position:relative}
+.lt:hover{background:var(--panel2);color:#fff}
+.lt.on{color:#5b8cff;background:var(--accbg)}
+.lt svg.i{width:22px;height:22px;stroke-width:1.5}
+.lt .more{position:absolute;right:1px;bottom:3px;width:0;height:0;border-left:4px solid transparent;border-bottom:4px solid currentColor;opacity:.55}
+.lt.dis{opacity:.35;pointer-events:none}
+.lsep{width:28px;height:1px;background:var(--line);margin:5px 0;flex:none}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;background:var(--chart)}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
+#ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px;pointer-events:none;
+  background:radial-gradient(700px 400px at 50% 40%,rgba(41,98,255,.08),transparent 70%)}
+#ph .phi{width:64px;height:64px;border-radius:16px;background:var(--panel);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+#ph .phi svg{width:30px;height:30px;stroke:var(--txt2)}
+#ph .big{font-size:19px;font-weight:700;color:#fff}
+#ph .small{color:var(--mut);max-width:440px}
+#ph .btn{pointer-events:auto}
+.grid-bg{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+#closedOv{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px;background:rgba(12,14,21,.92);backdrop-filter:blur(6px)}
+#closedOv .big{font-size:21px;font-weight:700;color:#fff}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--acc);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#adminBar{position:absolute;top:58px;left:50%;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:9px;background:rgba(242,54,69,.14);border:1px solid rgba(242,54,69,.4);color:#ffb3ba;font-size:13px;font-weight:600;white-space:nowrap}
+#stylebar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:2px;padding:4px;border-radius:8px;background:rgba(30,34,45,.96);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#stylebar .ib{width:30px;height:30px}
+.sbsep{width:1px;height:20px;background:var(--line2);margin:0 4px}
+.csw{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.wl{display:block;width:16px;background:currentColor;border-radius:2px}
+#sbAuthor{font-size:12px;color:var(--mut);padding:0 8px;white-space:nowrap}
+#hint{position:absolute;left:12px;top:12px;z-index:4;background:rgba(30,34,45,.94);border:1px solid var(--line2);padding:6px 11px;border-radius:7px;font-size:12.5px;color:var(--txt2);pointer-events:none}
+#frozenBadge{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.06em;pointer-events:none;z-index:4}
+#stats{position:absolute;bottom:10px;right:12px;background:rgba(0,0,0,.6);color:#cfd6e0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:6px 9px;border-radius:6px;pointer-events:none;z-index:4}
+#stats.warn{color:#ffd60a}
+#noDraw{position:absolute;bottom:14px;left:14px;z-index:4;background:rgba(30,34,45,.94);border:1px solid var(--line2);padding:6px 11px;border-radius:7px;font-size:12.5px;color:var(--mut)}
+#textInput{position:absolute;z-index:9;background:rgba(19,23,34,.92);border:1px dashed #fff;color:#fff;padding:3px 7px;outline:none;font-weight:600;min-width:140px;border-radius:4px;resize:none}
+#panel{width:290px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.pn-h{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:700}
+.pn-body{overflow:auto;flex:1;padding:0 8px 12px}
+.hcard{margin:0 6px 8px;padding:11px;border-radius:8px;background:rgba(255,152,0,.08);border:1px solid rgba(255,152,0,.35)}
+.hcard .t{font-size:13px;margin-bottom:9px}
+.hcard .t b{color:#fff}
+.hcard .row{display:flex;gap:6px}
+.urow{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;font-size:13.5px;position:relative}
+.urow:hover{background:var(--panel2)}
+.urow .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.urow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+.bdg{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:4px;background:var(--panel2);color:var(--txt2);white-space:nowrap}
+.bdg.host{background:var(--accbg);color:#7aa2ff}
+.bdg.adm{background:rgba(255,152,0,.14);color:#ffb547}
+.bdg.live{background:rgba(242,54,69,.15);color:#ff6b77}
+.urow .ib{width:26px;height:26px;opacity:0}
+.urow:hover .ib,.urow .ib:focus{opacity:1}
+.queue{margin:0 6px 10px;padding:9px 11px;border-radius:8px;background:var(--chart);font-size:12.5px;color:var(--txt2)}
+
+/* Popover / Menüs */
+.pop{position:fixed;z-index:40;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 14px 40px rgba(0,0,0,.55);padding:5px;min-width:200px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;font-size:13px;color:var(--txt);text-align:left;white-space:nowrap}
+.mi:hover{background:var(--panel2)}
+.mi.on{color:#5b8cff}
+.mi.dng{color:#ff6b77}
+.mi .kb{margin-left:auto;color:var(--mut);font-size:11.5px;padding-left:16px}
+.mi svg.i{width:20px;height:20px}
+.mh{padding:8px 10px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:700}
+.msep{height:1px;background:var(--line);margin:5px 4px}
+.seg{display:flex;gap:4px;padding:2px 6px 6px}
+.seg button{flex:1;height:28px;border-radius:6px;border:1px solid var(--line2);font-size:12px;font-weight:600;color:var(--txt2)}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;padding:7px 10px;font-size:13px;cursor:pointer;border-radius:6px}
+.chk:hover{background:var(--panel2)}
+.tg{width:30px;height:17px;border-radius:99px;background:var(--line2);position:relative;flex:none;transition:background .15s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--acc)}
+.tg.on::after{left:15px}
+.cgrid{display:grid;grid-template-columns:repeat(5,22px);gap:7px;padding:8px}
+.cgrid button{width:22px;height:22px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.cgrid button.on{outline:2px solid #fff;outline-offset:1px}
+
+#cards{position:fixed;right:16px;bottom:16px;z-index:45;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.rcard{width:320px;padding:14px;border-radius:10px;background:var(--panel);border:1px solid rgba(255,152,0,.5);box-shadow:0 16px 40px rgba(0,0,0,.5);animation:slidein .2s ease}
+@keyframes slidein{from{transform:translateY(10px);opacity:0}}
+.rcard .t{margin-bottom:10px;font-size:13.5px}
+.rcard .t b{color:#fff}
+.rcard .row{display:flex;gap:8px}
+#toast{position:fixed;top:62px;left:50%;transform:translateX(-50%) translateY(-6px);background:#2a2e39;border:1px solid var(--line2);padding:9px 15px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;z-index:60;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#tip{position:fixed;pointer-events:none;background:#000;color:#fff;font-size:12px;padding:5px 8px;border-radius:5px;z-index:70;opacity:0;transition:opacity .1s;white-space:nowrap}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#modal .card{max-width:460px}
+
+/* Overlay im Mini-Fenster ist eigenständig, siehe JS */
+body.mobile #leftbar,body.mobile #stylebar,body.mobile #shareBtn,body.mobile #srcBtn,body.mobile #pipBtn,body.mobile #hint,body.mobile #noDraw{display:none!important}
+body.mobile #canvas{pointer-events:none}
+@media (max-width:900px){
+  #panel{position:absolute;right:0;top:50px;bottom:0;z-index:30;box-shadow:-10px 0 30px rgba(0,0,0,.5)}
+  .liveinfo span.lbl{display:none}
+  #rName{max-width:120px}
+}
+@media (max-width:600px){
+  .lb-head{padding:10px 14px}.lb-main{padding:22px 14px 40px}.hero h1{font-size:24px}
+  .create{flex-direction:column}
+  #leaveBtn span:last-child{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ EINRICHTUNG (erster Start) ============ -->
+<div id="setup" class="hidden">
+  <div class="card">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M4 16l5-6 4 3 7-8"/></svg></span>Chart Live</div>
+    <h1>Willkommen</h1>
+    <p class="sub">Gemeinsam live auf geteilte Charts zeichnen. Sprache läuft weiter über Discord.</p>
+    <label class="fl" for="suName">Dein Name</label>
+    <input id="suName" maxlength="24" placeholder="z. B. Julian" autocomplete="off">
+    <label class="fl">Deine Farbe</label>
+    <div class="swrow" id="suColors"></div>
+    <div id="suCodeWrap">
+      <label class="fl" for="suCode">Community-Code</label>
+      <input id="suCode" maxlength="40" placeholder="Code aus dem Discord" autocomplete="off">
+    </div>
+    <details class="adm"><summary>Ich bin Admin</summary>
+      <label class="fl" for="suAdmin">Admin-Schlüssel</label>
+      <input id="suAdmin" type="password" maxlength="80" placeholder="nur für den Server-Besitzer">
+    </details>
+    <button id="suGo" class="btn primary" style="width:100%;margin-top:22px;height:40px">Weiter</button>
+    <div id="setupMsg"></div>
+  </div>
+</div>
+
+<!-- ============ LOBBY ============ -->
+<div id="lobby" class="hidden">
+  <div class="lb-head">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M4 16l5-6 4 3 7-8"/></svg></span>Chart Live</div>
+    <div class="sp"></div>
+    <div class="me-chip"><i id="lbMeDot"></i><span id="lbMe"></span><span id="lbAdm" class="adm-badge hidden">ADMIN</span></div>
+    <button class="ib" id="lbSettings" data-tip="Einstellungen"></button>
+  </div>
+  <div class="lb-main">
+    <div class="hero">
+      <h1>Charts gemeinsam besprechen</h1>
+      <p>Einer teilt seinen Chart, alle zeichnen live mit. Der Ton läuft weiter über euren Discord-Sprachkanal.</p>
+    </div>
+    <div class="lb-sec" id="lbFixed"></div>
+    <div class="lb-sec">
+      <h2>Eigenen Raum erstellen</h2>
+      <div class="create">
+        <input id="newName" maxlength="40" placeholder="Raumname, z. B. Gold-Analyse" autocomplete="off">
+        <button id="newBtn" class="btn primary" style="height:40px">Raum erstellen</button>
+      </div>
+      <div id="newMsg" class="err" style="margin-top:8px;font-size:13px;min-height:18px"></div>
+    </div>
+    <div class="lb-sec">
+      <h2>Offene Räume</h2>
+      <div id="lbRooms" class="grid"></div>
+    </div>
+    <div class="lb-sec hidden" id="lbAdmin">
+      <h2>Admin · Verbrauch &amp; Räume</h2>
+      <div class="usage" id="lbUsage"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RAUM ============ -->
+<div id="room" class="hidden">
+  <div id="topbar">
+    <button class="ib" id="backBtn" data-tip="Zur Raumübersicht"></button>
+    <div class="rtitle"><div id="rName"></div><span id="rStatus" class="pill"></span></div>
+    <div id="liveInfo" class="liveinfo hidden"><span class="live-dot"><span class="lbl">LIVE</span></span><b id="liveName"></b><span class="lbl">teilt</span></div>
+    <div class="sp"></div>
+    <button class="btn ghost sm hidden" id="pipBtn" data-tip="Schwebendes Mini-Fenster mit den Zeichnungen, bleibt über deinem Chart">Mini-Fenster</button>
+    <button class="btn ghost sm hidden" id="srcBtn" data-tip="Anderes Fenster teilen, ohne die Freigabe zu verlieren">Quelle wechseln</button>
+    <button class="btn primary" id="shareBtn"></button>
+    <button class="ib" id="linkBtn" data-tip="Einladungslink kopieren"></button>
+    <button class="ib" id="peopleBtn" data-tip="Teilnehmer &amp; Meldungen"><span id="peopleIco"></span><span id="peopleCount">1</span><i id="handDot" class="hdot hidden"></i></button>
+    <button class="ib hidden" id="hostBtn" data-tip="Raum-Steuerung"></button>
+    <button class="btn ghost sm" id="leaveBtn" data-tip="Raum verlassen"><span id="leaveIco"></span><span>Verlassen</span></button>
+    <div id="netBanner" class="hidden">Verbindung unterbrochen, verbinde neu…</div>
+  </div>
+  <div id="main">
+    <div id="leftbar"></div>
+    <div id="stage">
+      <div class="grid-bg" id="gridBg"></div>
+      <video id="video" autoplay playsinline muted></video>
+      <div id="ph">
+        <div class="phi" id="phIco"></div>
+        <div class="big" id="phBig">Noch teilt niemand</div>
+        <div class="small" id="phSmall">Klicke auf „Bildschirm teilen“ und wähle dein TradingView- oder MT5-Fenster.</div>
+        <button class="btn primary hidden" id="phBtn"></button>
+      </div>
+      <canvas id="canvas"></canvas>
+      <div id="stylebar" class="hidden">
+        <button class="ib" id="sbColor" data-tip="Farbe"><span class="csw" id="sbSwatch"></span></button>
+        <div class="sbsep"></div>
+        <button class="ib" data-w="1" data-tip="Linienstärke 1"><span class="wl" style="height:1px"></span></button>
+        <button class="ib" data-w="2" data-tip="Linienstärke 2"><span class="wl" style="height:2px"></span></button>
+        <button class="ib" data-w="3" data-tip="Linienstärke 3"><span class="wl" style="height:3px"></span></button>
+        <button class="ib" data-w="4" data-tip="Linienstärke 4"><span class="wl" style="height:4px"></span></button>
+        <div class="sbsep"></div>
+        <button class="ib" data-ls="0" data-tip="Durchgezogen"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h18"/></svg></button>
+        <button class="ib" data-ls="1" data-tip="Gestrichelt"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4M10 12h4M17 12h4"/></svg></button>
+        <button class="ib" data-ls="2" data-tip="Gepunktet"><svg class="i" viewBox="0 0 24 24"><path d="M4 12h.01M8 12h.01M12 12h.01M16 12h.01M20 12h.01" stroke-width="2.6"/></svg></button>
+        <div id="sbSel" class="hidden" style="display:flex;align-items:center">
+          <div class="sbsep"></div>
+          <span id="sbAuthor"></span>
+          <button class="ib hidden" id="sbText" data-tip="Text bearbeiten"></button>
+          <button class="ib" id="sbDel" data-tip="Löschen (Entf)"></button>
+        </div>
+      </div>
+      <div id="hint" class="hidden"></div>
+      <div id="noDraw" class="hidden">Zeichnen ist gerade nur für Host und Teilenden freigegeben</div>
+      <div id="frozenBadge" class="hidden">STANDBILD</div>
+      <div id="stats" class="hidden"></div>
+      <div id="adminBar" class="hidden"><span>Raum ist geschlossen, nur du siehst ihn</span><button class="btn green sm" id="openNowBtn">Raum öffnen</button></div>
+      <div id="closedOv" class="hidden">
+        <div class="spin"></div>
+        <div class="big" id="coBig">Der Raum ist noch geschlossen</div>
+        <div class="muted" id="coSmall">Du kommst automatisch rein, sobald er geöffnet wird. Lass dieses Fenster einfach offen.</div>
+      </div>
+    </div>
+    <aside id="panel">
+      <div class="pn-h"><span id="pnTitle">Teilnehmer</span><button class="ib" id="pnClose" data-tip="Schließen" style="width:26px;height:26px"></button></div>
+      <div class="pn-body">
+        <div id="pnHands"></div>
+        <div id="pnUsers"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="pop" class="pop hidden"></div>
+<div id="cards"></div>
+<div id="modal" class="hidden"></div>
+<div id="toast"></div>
+<div id="tip"></div>
+
+<script>
+/* =========================================================================
+   Chart Live MINI – Direktmodus für kleine Runden (bis ca. 4–5 Personen)
+   Kein eigener Server: Der Browser, der den Raum erstellt hat, führt die
+   Raum-Logik aus (dieselbe wie auf Cloudflare). Die anderen verbinden sich per
+   PeerJS (öffentlicher Vermittlungsdienst) direkt mit ihm. Das Video geht direkt
+   vom Teilenden an jeden Zuschauer.
+   ========================================================================= */
+(function(){
+  'use strict';
+  const PREFIX = 'chartlive-mini2-';
+  const MAX_PEOPLE = '5';
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const rndId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  const hostKey = id => 'clmini_host_' + id;
+  const isCreator = id => { try { return !!localStorage.getItem(hostKey(id)); } catch(e){ return false; } };
+  const myRooms = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith('clmini_host_')){ try { out.push({ id: k.slice(12), ...JSON.parse(localStorage.getItem(k)) }); } catch(e){} } } } catch(e){} return out.sort((a, b) => (b.t || 0) - (a.t || 0)); };
+  function waitIce(pc, ms = 2500){
+    if (pc.iceGatheringState === 'complete') return Promise.resolve();
+    return new Promise(res => { const t = setTimeout(res, ms); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete'){ clearTimeout(t); res(); } }); });
+  }
+
+  /* ---------- PeerJS laden ---------- */
+  let libP = null;
+  function loadPeerLib(){
+    if (window.Peer) return Promise.resolve();
+    if (libP) return libP;
+    libP = new Promise((res, rej) => {
+      const urls = ['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+      let i = 0;
+      const next = () => {
+        if (i >= urls.length){ libP = null; return rej(new Error('Verbindungs-Bibliothek konnte nicht geladen werden.')); }
+        const s = document.createElement('script'); s.src = urls[i++];
+        s.onload = () => window.Peer ? res() : next(); s.onerror = next;
+        document.head.appendChild(s);
+      };
+      next();
+    });
+    return libP;
+  }
+  const peerOpts = () => ({ debug: 1, config: { iceServers: ICE } });
+
+  /* ---------- Raum-Logik (identisch mit dem Cloudflare-Server) ---------- */
+  /* =========================================================================
+   Chart Live – Raum-Server (Cloudflare Worker + Durable Objects)
+
+   • Worker:  liefert die App (public/index.html) aus und stellt die /api bereit.
+   • Lobby:   ein zentrales Objekt: Raumliste, Raum-Limit, Verbrauchszähler.
+   • Room:    ein Objekt pro Raum: Teilnehmer, Host, Zeichnungen, Melden/Erlauben,
+              Rechte, Aufräumen und die Vermittlung zum Video-Server (Cloudflare
+              Realtime SFU). Das App-Secret bleibt hier und nie im Browser.
+
+   Secrets (Cloudflare-Dashboard → Worker → Einstellungen → Variablen):
+     REALTIME_APP_ID, REALTIME_APP_SECRET   Pflicht (Cloudflare Realtime / SFU)
+     COMMUNITY_CODE                         Zugangscode für deine Community
+     ADMIN_KEY                              dein Admin-Schlüssel (mind. 6 Zeichen)
+   Optional:
+     DISCORD_WEBHOOK_URL   postet „Mentoring-Raum ist offen“ in deinen Kanal
+     TURN_KEY_ID, TURN_KEY_TOKEN   Cloudflare-TURN für schwierige Netze
+     MONTHLY_GB_LIMIT (Standard 900)   Kostenbremse für Community-Räume
+     MAX_ROOMS (Standard 12), MAX_PEOPLE (Standard 50)
+   ========================================================================= */
+class DurableObject { constructor(ctx, env){ this.ctx = ctx; this.env = env; } }
+
+const VERSION = "2.0.0";
+const SFU_API = "https://rtc.live.cloudflare.com/v1";
+const FIXED = { mentoring: "Mentoring-Call" };          // feste Räume (gehören dem Admin)
+const ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
+const FREE_GB = 1000;
+
+// Erlaubte Zeichnungen: [min. Punkte, max. Punkte]
+const TYPES = {
+  pen: [1, 1500], marker: [1, 1500], trend: [2, 2], fib: [2, 2], rect: [2, 2], path: [2, 60], text: [1, 1]
+};
+const MAX_SHAPES = 800;
+
+/* ---------------- kleine Helfer ---------------- */
+const now = () => Date.now();
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
+  });
+}
+async function readBody(req) { try { return await req.json(); } catch { return {}; } }
+function rnd(n) {
+  const a = "abcdefghijkmnpqrstuvwxyz23456789";
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => a[b % a.length]).join("");
+}
+function cleanName(n) { return String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 24) || "Gast"; }
+function cleanRoomName(n) { return String(n || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 40); }
+function slug(n) {
+  return String(n || "").toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28);
+}
+function validColor(c) { return typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : "#2962ff"; }
+function codeOk(env, code) {
+  const want = String(env.COMMUNITY_CODE || "").trim().toLowerCase();
+  if (!want) return true; // kein Code gesetzt → offen (nicht empfohlen)
+  return String(code || "").trim().toLowerCase() === want;
+}
+function adminOk(env, key) {
+  const want = String(env.ADMIN_KEY || "");
+  return want.length >= 6 && String(key || "") === want;
+}
+function monthKey(t = now()) { const d = new Date(t); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0"); }
+function num(v) { return typeof v === "number" && isFinite(v) ? Math.max(-0.5, Math.min(1.5, +v.toFixed(5))) : null; }
+
+function sanitizeShape(s, preview) {
+  if (!s || typeof s !== "object" || !TYPES[s.type] || !Array.isArray(s.pts)) return null;
+  const [min, max] = TYPES[s.type];
+  if (s.pts.length < (preview ? 1 : min) || s.pts.length > max + (preview ? 1 : 0)) return null;
+  const pts = [];
+  for (const p of s.pts) {
+    if (!Array.isArray(p)) return null;
+    const x = num(p[0]), y = num(p[1]);
+    if (x === null || y === null) return null;
+    pts.push([x, y]);
+  }
+  const out = {
+    id: String(s.id || rnd(10)).replace(/[^a-z0-9]/gi, "").slice(0, 24) || rnd(10),
+    type: s.type, color: validColor(s.color),
+    w: Math.max(1, Math.min(8, Math.round(+s.w || 2))),
+    ls: [0, 1, 2].includes(s.ls) ? s.ls : 0,
+    pts
+  };
+  if (s.type === "text") {
+    out.text = String(s.text || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, 300);
+    if (!out.text && !preview) return null;
+  }
+  return out;
+}
+
+/* =========================================================================
+   Worker: statische App + API
+   ========================================================================= */
+const __workerDefault = {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    try { return await api(request, env, url); }
+    catch (e) { return json({ error: "server", detail: String((e && e.message) || e) }, 500); }
+  }
+};
+
+async function api(request, env, url) {
+  const p = url.pathname, m = request.method;
+  const lobby = env.LOBBY.get(env.LOBBY.idFromName("main"));
+
+  if (p === "/api/config") {
+    return json({
+      version: VERSION,
+      needCode: !!String(env.COMMUNITY_CODE || "").trim(),
+      fixed: Object.entries(FIXED).map(([id, name]) => ({ id, name })),
+      sfuReady: !!(env.REALTIME_APP_ID && env.REALTIME_APP_SECRET)
+    });
+  }
+  if (p === "/api/check" && m === "POST") {
+    const b = await readBody(request);
+    return json({ ok: codeOk(env, b.code) || adminOk(env, b.adminKey), admin: adminOk(env, b.adminKey) });
+  }
+
+  // WebSocket in einen Raum
+  const ws = p.match(/^\/api\/room\/([a-z0-9-]+)\/ws$/);
+  if (ws) {
+    if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") return json({ error: "upgrade" }, 426);
+    const id = ws[1];
+    if (!ID_RE.test(id)) return json({ error: "id" }, 400);
+    const stub = env.ROOM.get(env.ROOM.idFromName(id));
+    const fwd = new URL("https://room/ws");
+    fwd.searchParams.set("room", id);
+    fwd.searchParams.set("origin", url.origin);
+    return stub.fetch(new Request(fwd.toString(), request));
+  }
+
+  const admin = adminOk(env, request.headers.get("x-admin"));
+  if (!admin && !codeOk(env, request.headers.get("x-code"))) return json({ error: "code" }, 403);
+
+  if (p === "/api/rooms" && m === "GET") return json(await lobby.list());
+
+  if (p === "/api/rooms" && m === "POST") {
+    const b = await readBody(request);
+    const name = cleanRoomName(b.name);
+    if (name.length < 2) return json({ error: "name" }, 400);
+    const res = await lobby.reserve(name, cleanName(b.by), admin, +env.MAX_ROOMS || 12);
+    if (res.error) return json(res, 409);
+    const stub = env.ROOM.get(env.ROOM.idFromName(res.id));
+    await stub.init({ id: res.id, name, by: cleanName(b.by), origin: url.origin });
+    return json({ id: res.id, name });
+  }
+
+  if (p === "/api/admin" && m === "GET") {
+    if (!admin) return json({ error: "admin" }, 403);
+    return json(await lobby.overview(+env.MONTHLY_GB_LIMIT || 900));
+  }
+  if (p === "/api/admin/close" && m === "POST") {
+    if (!admin) return json({ error: "admin" }, 403);
+    const b = await readBody(request);
+    if (!ID_RE.test(String(b.id || ""))) return json({ error: "id" }, 400);
+    await env.ROOM.get(env.ROOM.idFromName(b.id)).adminClose();
+    return json({ ok: true });
+  }
+  return json({ error: "notfound" }, 404);
+}
+
+/* =========================================================================
+   Lobby: Raumliste, Limits, Verbrauch
+   ========================================================================= */
+class Lobby extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.ctx = ctx; this.env = env; }
+
+  async _rooms() { return (await this.ctx.storage.get("rooms")) || {}; }
+  _prune(rooms) {
+    const t = now();
+    for (const [id, r] of Object.entries(rooms)) {
+      // verwaiste Einträge (Raum leer und lange nichts passiert) entfernen
+      if (!r.fixed && (r.count || 0) === 0 && t - (r.updated || 0) > 20 * 60e3) delete rooms[id];
+    }
+    return rooms;
+  }
+  async reserve(name, by, admin, max) {
+    const rooms = this._prune(await this._rooms());
+    const count = Object.values(rooms).filter(r => !r.fixed).length;
+    if (!admin && count >= max) return { error: "max", max };
+    const base = slug(name) || "raum";
+    let id = "";
+    for (let i = 0; i < 25; i++) { id = base + "-" + rnd(4); if (!rooms[id] && !FIXED[id]) break; }
+    rooms[id] = { id, name, by, count: 0, sharer: null, status: "open", fixed: false, created: now(), updated: now() };
+    await this.ctx.storage.put("rooms", rooms);
+    return { id };
+  }
+  async update(id, info) {
+    const rooms = await this._rooms();
+    rooms[id] = Object.assign(rooms[id] || { id, created: now() }, info, { id, updated: now() });
+    await this.ctx.storage.put("rooms", rooms);
+  }
+  async remove(id) {
+    const rooms = await this._rooms();
+    if (rooms[id]) { delete rooms[id]; await this.ctx.storage.put("rooms", rooms); }
+  }
+  async list() {
+    const rooms = this._prune(await this._rooms());
+    for (const [id, name] of Object.entries(FIXED)) {
+      if (!rooms[id]) rooms[id] = { id, name, fixed: true, count: 0, status: "closed", sharer: null };
+    }
+    const arr = Object.values(rooms).map(r => ({
+      id: r.id, name: r.name, fixed: !!r.fixed, count: r.count || 0, status: r.status || "open",
+      sharer: r.sharer || null, by: r.by || "", created: r.created || 0
+    }));
+    arr.sort((a, b) => (b.fixed - a.fixed) || (b.count - a.count) || (b.created - a.created));
+    return { rooms: arr };
+  }
+  async addUsage(bytes) {
+    const b = Math.max(0, Math.min(5e10, +bytes || 0));
+    if (!b) return;
+    const k = "u:" + monthKey();
+    await this.ctx.storage.put(k, ((await this.ctx.storage.get(k)) || 0) + b);
+  }
+  async usageGb() { return ((await this.ctx.storage.get("u:" + monthKey())) || 0) / 1e9; }
+  async overview(limitGb) {
+    const { rooms } = await this.list();
+    const months = [];
+    const all = await this.ctx.storage.list({ prefix: "u:" });
+    for (const [k, v] of all) months.push({ month: k.slice(2), gb: +(v / 1e9).toFixed(2) });
+    months.sort((a, b) => b.month.localeCompare(a.month));
+    const cur = months.find(x => x.month === monthKey());
+    return { rooms, usage: { month: monthKey(), gb: cur ? cur.gb : 0, limitGb, freeGb: FREE_GB }, months: months.slice(0, 6) };
+  }
+}
+
+/* =========================================================================
+   Room: ein Raum
+   ========================================================================= */
+class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.ctx = ctx; this.env = env;
+    this.meta = null;
+    this.shapes = new Map();
+    this.usagePending = 0;
+    this.rate = new Map();
+    this.zc = 0;
+    try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch { }
+    ctx.blockConcurrencyWhile(async () => {
+      this.meta = (await ctx.storage.get("meta")) || null;
+      const list = await ctx.storage.list({ prefix: "s:" });
+      for (const [k, v] of list) { this.shapes.set(k.slice(2), v); this.zc = Math.max(this.zc, v.z || 0); }
+    });
+  }
+
+  /* ---------- Lebenszyklus ---------- */
+  _fresh(d) {
+    return {
+      id: d.id, name: d.name, fixed: !!d.fixed, by: d.by || "", origin: d.origin || "", created: now(),
+      status: d.fixed ? "closed" : "open",
+      hostUid: null, sharer: null, frozen: false,
+      drawPolicy: "all", allowed: [], autoApprove: false,
+      hands: [], banned: [],
+      timers: { sharerGrace: 0, hostGrace: 0, empty: 0, usage: 0 }
+    };
+  }
+  async init(d) {
+    if (this.meta) return { ok: true, existed: true };
+    this.meta = this._fresh(d);
+    this.meta.timers.empty = now() + 5 * 60e3; // falls nie jemand beitritt
+    await this.save(); await this.schedule();
+    await this.reportLobby();
+    return { ok: true };
+  }
+  async save() { if (this.meta) await this.ctx.storage.put("meta", this.meta); }
+  async schedule() {
+    if (!this.meta) { await this.ctx.storage.deleteAlarm(); return; }
+    const t = this.meta.timers;
+    const next = [t.sharerGrace, t.hostGrace, t.empty, t.usage].filter(Boolean);
+    if (next.length) await this.ctx.storage.setAlarm(Math.min(...next));
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const id = url.searchParams.get("room") || "";
+    const origin = url.searchParams.get("origin") || "";
+    if (!this.meta && FIXED[id]) {
+      this.meta = this._fresh({ id, name: FIXED[id], fixed: true, origin });
+      await this.save();
+    }
+    if (this.meta && origin && this.meta.origin !== origin) { this.meta.origin = origin; await this.save(); }
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ authed: false, at: now() });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /* ---------- Teilnehmer ---------- */
+  people(exclude) {
+    const out = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === exclude) continue;
+      let a; try { a = ws.deserializeAttachment(); } catch { continue; }
+      if (a && a.authed && !a.left) out.push({ ws, a });
+    }
+    return out;
+  }
+  isPresent(uid, exclude) { return !!uid && this.people(exclude).some(p => p.a.uid === uid); }
+  userList(exclude) {
+    const seen = new Map();
+    for (const { a } of this.people(exclude)) {
+      const prev = seen.get(a.uid);
+      if (!prev || prev.joined > a.joined) seen.set(a.uid, { uid: a.uid, name: a.name, color: a.color, admin: !!a.admin, mobile: !!a.mobile, joined: a.joined });
+    }
+    return [...seen.values()].sort((x, y) => x.joined - y.joined);
+  }
+  isMod(a) { return !!a && (a.admin || (this.meta && a.uid === this.meta.hostUid)); }
+  isSharer(a) { return !!(a && this.meta && this.meta.sharer && this.meta.sharer.uid === a.uid); }
+  canDraw(a) {
+    const m = this.meta;
+    if (!m) return false;
+    if (this.isMod(a)) return true;
+    if (m.status === "closed") return false;
+    if (this.isSharer(a)) return true;
+    if (m.drawPolicy === "all") return true;
+    if (m.drawPolicy === "selected") return m.allowed.includes(a.uid);
+    return false;
+  }
+  pub() {
+    const m = this.meta;
+    return {
+      id: m.id, name: m.name, fixed: m.fixed, status: m.status, hostUid: m.hostUid,
+      sharer: m.sharer ? { uid: m.sharer.uid, name: m.sharer.name, live: m.sharer.live ? { key: m.sharer.live.sessionId + "/" + m.sharer.live.trackName } : null } : null,
+      frozen: m.frozen, drawPolicy: m.drawPolicy, allowed: m.allowed, autoApprove: m.autoApprove,
+      hands: m.hands.map(h => ({ uid: h.uid, name: h.name, at: h.at }))
+    };
+  }
+  shapeList() { return [...this.shapes.values()].sort((a, b) => (a.z || 0) - (b.z || 0)); }
+
+  send(ws, msg) { try { ws.send(typeof msg === "string" ? msg : JSON.stringify(msg)); } catch { } }
+  bcast(msg, except) {
+    const s = JSON.stringify(msg);
+    for (const { ws } of this.people()) if (ws !== except) this.send(ws, s);
+  }
+  bcastRoom() { if (this.meta) this.bcast({ t: "room", room: this.pub() }); }
+  sendTo(uid, msg) { for (const p of this.people()) if (p.a.uid === uid) this.send(p.ws, msg); }
+  deny(ws, reason) { this.send(ws, { t: "denied", reason }); try { ws.close(4003, reason); } catch { } }
+
+  pickHost(exclude) {
+    const ppl = this.people(exclude);
+    if (!ppl.length) { this.meta.hostUid = null; return; }
+    const adm = ppl.filter(p => p.a.admin).sort((x, y) => x.a.joined - y.a.joined)[0];
+    const pick = adm || ppl.filter(p => !(this.meta.status === "closed")).sort((x, y) => x.a.joined - y.a.joined)[0];
+    this.meta.hostUid = pick ? pick.a.uid : null;
+  }
+
+  async reportLobby() {
+    if (!this.meta) return;
+    try {
+      const lobby = this.env.LOBBY.get(this.env.LOBBY.idFromName("main"));
+      await lobby.update(this.meta.id, {
+        name: this.meta.name, fixed: this.meta.fixed, status: this.meta.status, by: this.meta.by,
+        count: this.userList().length, sharer: this.meta.sharer ? this.meta.sharer.name : null
+      });
+    } catch { }
+  }
+
+  /* ---------- WebSocket-Ereignisse ---------- */
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== "string" || raw.length > 300000) return;
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m.t !== "string") return;
+    let a = ws.deserializeAttachment() || {};
+    if (!a.authed) { if (m.t === "hello") await this.onHello(ws, a, m); return; }
+    if (!this.meta) { this.send(ws, { t: "ended" }); return; }
+    // einfache Bremse gegen Nachrichtenfluten
+    const t = now(), r = this.rate.get(a.uid) || { s: Math.floor(t / 1000), n: 0 };
+    if (r.s !== Math.floor(t / 1000)) { r.s = Math.floor(t / 1000); r.n = 0; }
+    if (++r.n > 120) return;
+    this.rate.set(a.uid, r);
+    await this.onMessage(ws, a, m);
+  }
+  async webSocketClose(ws) { await this.onLeave(ws); }
+  async webSocketError(ws) { await this.onLeave(ws); }
+
+  async onHello(ws, a, m) {
+    if (!this.meta) return this.deny(ws, "gone");
+    const admin = adminOk(this.env, m.adminKey);
+    if (!admin && !codeOk(this.env, m.code)) return this.deny(ws, "code");
+    const uid = String(m.uid || "").replace(/[^a-z0-9]/gi, "").slice(0, 32);
+    if (uid.length < 6) return this.deny(ws, "uid");
+    if (!admin && this.meta.banned.includes(uid)) return this.deny(ws, "kicked");
+    // gesperrter Raum: nur wer schon drin war (z. B. nach Verbindungsabbruch), kommt wieder rein
+    if (!admin && this.meta.status === "locked" && !(this.meta.seen || []).includes(uid) && uid !== this.meta.hostUid) return this.deny(ws, "locked");
+    const others = this.people(ws);
+    if (!admin && !others.some(p => p.a.uid === uid) && this.userList(ws).length >= (+this.env.MAX_PEOPLE || 50)) return this.deny(ws, "full");
+
+    // gleicher Nutzer in zweitem Tab → alte Verbindung ersetzen
+    let joined = now();
+    for (const p of others) {
+      if (p.a.uid === uid) {
+        joined = Math.min(joined, p.a.joined || joined);
+        p.a.left = true; try { p.ws.serializeAttachment(p.a); } catch { }
+        this.send(p.ws, { t: "replaced" });
+        try { p.ws.close(4001, "replaced"); } catch { }
+      }
+    }
+    a = { authed: true, uid, name: cleanName(m.name), color: validColor(m.color), admin, mobile: !!m.mobile, joined, pull: null };
+    ws.serializeAttachment(a);
+
+    const meta = this.meta;
+    meta.timers.empty = 0;
+    meta.seen = (meta.seen || []).filter(x => x !== uid).concat(uid).slice(-300);
+    if (meta.sharer && meta.sharer.uid === uid) meta.timers.sharerGrace = 0;
+    if (meta.hostUid === uid) meta.timers.hostGrace = 0;
+    if (meta.fixed && admin) meta.hostUid = uid;                 // Admin ist im festen Raum immer Host
+    else if (!meta.hostUid || (!this.isPresent(meta.hostUid, ws) && !meta.timers.hostGrace)) {
+      if (meta.status !== "closed" || admin) meta.hostUid = uid;
+    }
+    await this.save(); await this.schedule();
+
+    this.send(ws, {
+      t: "welcome", v: VERSION, you: { uid, admin }, room: this.pub(),
+      users: this.userList(), shapes: this.shapeList(), ice: await this.iceServers(),
+      sfuReady: !!(this.env.REALTIME_APP_ID && this.env.REALTIME_APP_SECRET)
+    });
+    this.bcast({ t: "users", users: this.userList() }, ws);
+    this.bcastRoom();
+    await this.reportLobby();
+  }
+
+  async onLeave(ws) {
+    let a; try { a = ws.deserializeAttachment() || {}; } catch { a = {}; }
+    try { ws.close(1000, "bye"); } catch { }
+    if (!a.authed || a.left) return;
+    a.left = true; try { ws.serializeAttachment(a); } catch { }
+    if (!this.meta) return;
+    const meta = this.meta;
+    if (!this.isPresent(a.uid, ws)) {
+      const before = meta.hands.length;
+      meta.hands = meta.hands.filter(h => h.uid !== a.uid);
+      let changed = before !== meta.hands.length;
+      if (meta.sharer && meta.sharer.uid === a.uid) { meta.timers.sharerGrace = now() + 20e3; changed = true; }
+      if (meta.hostUid === a.uid) { meta.timers.hostGrace = now() + 20e3; changed = true; }
+      if (!this.people(ws).length) meta.timers.empty = now() + (meta.fixed ? 10 : 5) * 60e3;
+      await this.save(); await this.schedule();
+      this.bcast({ t: "users", users: this.userList(ws) }, ws);
+      if (changed) this.bcastRoom();
+    }
+    await this.reportLobby();
+  }
+
+  async alarm() {
+    if (!this.meta) return;
+    const t = now(), tm = this.meta.timers;
+    let changed = false;
+    if (tm.usage && t >= tm.usage) { tm.usage = 0; await this.flushUsage(); }
+    if (tm.sharerGrace && t >= tm.sharerGrace) {
+      tm.sharerGrace = 0;
+      if (this.meta.sharer && !this.isPresent(this.meta.sharer.uid)) { await this.endShare("left", true); changed = true; }
+    }
+    if (tm.hostGrace && t >= tm.hostGrace) {
+      tm.hostGrace = 0;
+      if (!this.isPresent(this.meta.hostUid)) { this.pickHost(); changed = true; }
+    }
+    if (tm.empty && t >= tm.empty) {
+      tm.empty = 0;
+      if (!this.people().length) {
+        if (!this.meta.fixed) { await this.destroy("empty"); return; }
+        // fester Raum: nach 10 Minuten leer automatisch schließen (falls du es vergisst)
+        await this.closeFixed();
+        changed = true;
+      }
+    }
+    await this.save(); await this.schedule();
+    if (changed) { this.bcastRoom(); await this.reportLobby(); }
+  }
+
+  async destroy(reason) {
+    this.bcast({ t: "ended", reason });
+    for (const { ws } of this.people()) { try { ws.close(4000, "ended"); } catch { } }
+    const id = this.meta && this.meta.id;
+    if (this.meta && this.meta.sharer && this.meta.sharer.live) await this.closeTracks(this.meta.sharer.live);
+    await this.flushUsage();
+    this.meta = null; this.shapes.clear();
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    try { if (id) await this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).remove(id); } catch { }
+  }
+  async closeFixed() {
+    const meta = this.meta;
+    if (meta.sharer) await this.endShare("closed", true);
+    meta.status = "closed"; meta.hands = []; meta.frozen = false; meta.allowed = []; meta.banned = []; meta.seen = [];
+    await this.clearShapes();
+  }
+  async adminClose() {
+    if (!this.meta) return { ok: true };
+    if (this.meta.fixed) {
+      await this.closeFixed(); await this.save(); this.bcastRoom(); await this.reportLobby();
+    } else await this.destroy("admin");
+    return { ok: true };
+  }
+
+  /* ---------- Zeichnungen ---------- */
+  async clearShapes() {
+    const keys = [...this.shapes.keys()].map(k => "s:" + k);
+    this.shapes.clear();
+    for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.delete(keys.slice(i, i + 128));
+  }
+
+  /* ---------- Teilen ---------- */
+  async setSharer(uid, name) {
+    const meta = this.meta;
+    if (meta.sharer) await this.endShare("replaced", true);
+    meta.sharer = { uid, name, live: null, since: now() };
+    meta.hands = meta.hands.filter(h => h.uid !== uid);
+    meta.frozen = false;
+    await this.clearShapes();
+    this.bcast({ t: "clearall", silent: true });
+    await this.save();
+    this.sendTo(uid, { t: "share-ok" });
+    this.bcastRoom();
+    await this.reportLobby();
+  }
+  async endShare(reason, quiet) {
+    const meta = this.meta;
+    if (!meta || !meta.sharer) return;
+    const old = meta.sharer;
+    meta.sharer = null; meta.frozen = false; meta.timers.sharerGrace = 0;
+    await this.clearShapes();
+    this.bcast({ t: "clearall", silent: true });
+    this.sendTo(old.uid, { t: "share-end", reason });
+    await this.save();
+    if (old.live) await this.closeTracks(old.live);
+    // automatische Freigabe: nächster in der Warteschlange
+    if (meta.autoApprove && meta.hands.length && reason !== "replaced") {
+      const next = meta.hands.find(h => this.isPresent(h.uid));
+      if (next) { await this.setSharer(next.uid, next.name); return; }
+    }
+    if (!quiet) { this.bcastRoom(); await this.reportLobby(); }
+  }
+
+  /* ---------- Nachrichten ---------- */
+  async onMessage(ws, a, m) {
+    const meta = this.meta;
+    const mod = this.isMod(a);
+    switch (m.t) {
+      case "me": {
+        if (m.name) a.name = cleanName(m.name);
+        if (m.color) a.color = validColor(m.color);
+        ws.serializeAttachment(a);
+        this.bcast({ t: "users", users: this.userList() });
+        return;
+      }
+      case "usage": {
+        const b = +m.b;
+        if (b > 0 && b < 5e9) {
+          this.usagePending += b;
+          if (!meta.timers.usage) { meta.timers.usage = now() + 60e3; await this.save(); await this.schedule(); }
+        }
+        return;
+      }
+
+      /* Zeichnen */
+      case "add": case "prev": case "upd": case "del": case "clearmine": case "laser": {
+        if (!this.canDraw(a)) { if (m.t !== "prev" && m.t !== "laser") this.send(ws, { t: "toast", msg: "Du darfst gerade nicht zeichnen." }); return; }
+        if (m.t === "add") {
+          const s = sanitizeShape(m.shape, false); if (!s) return;
+          if (this.shapes.has(s.id)) return;
+          if (this.shapes.size >= MAX_SHAPES) { this.send(ws, { t: "toast", msg: "Zu viele Zeichnungen. Bitte erst etwas löschen." }); return; }
+          s.uid = a.uid; s.by = a.name; s.z = ++this.zc;
+          this.shapes.set(s.id, s);
+          await this.ctx.storage.put("s:" + s.id, s);
+          this.bcast({ t: "add", shape: s }, ws);
+          this.send(ws, { t: "ack", id: s.id, z: s.z });
+        } else if (m.t === "prev") {
+          const s = m.shape === null ? null : sanitizeShape(m.shape, true);
+          if (m.shape !== null && !s) return;
+          if (s) { s.uid = a.uid; s.by = a.name; }
+          this.bcast({ t: "prev", uid: a.uid, shape: s }, ws);
+        } else if (m.t === "upd") {
+          const s = sanitizeShape(m.shape, false); if (!s) return;
+          const old = this.shapes.get(s.id); if (!old) return;
+          if (old.uid !== a.uid && !mod) return;
+          s.uid = old.uid; s.by = old.by; s.z = old.z;
+          this.shapes.set(s.id, s);
+          if (!m.live) await this.ctx.storage.put("s:" + s.id, s);
+          this.bcast({ t: "upd", shape: s, live: !!m.live }, ws);
+        } else if (m.t === "del") {
+          const id = String(m.id || "");
+          const old = this.shapes.get(id); if (!old) return;
+          if (old.uid !== a.uid && !mod) return;
+          this.shapes.delete(id);
+          await this.ctx.storage.delete("s:" + id);
+          this.bcast({ t: "del", id }, ws);
+        } else if (m.t === "clearmine") {
+          const ids = [...this.shapes.values()].filter(s => s.uid === a.uid).map(s => s.id);
+          ids.forEach(id => this.shapes.delete(id));
+          if (ids.length) await this.ctx.storage.delete(ids.map(id => "s:" + id));
+          this.bcast({ t: "clearmine", uid: a.uid }, ws);
+        } else if (m.t === "laser") {
+          const x = num(m.x), y = num(m.y); if (x === null || y === null) return;
+          this.bcast({ t: "laser", uid: a.uid, x, y }, ws);
+        }
+        return;
+      }
+      case "clearall": {
+        if (!mod && !this.isSharer(a)) return;
+        await this.clearShapes();
+        this.bcast({ t: "clearall", by: a.name }, ws);
+        return;
+      }
+      case "freeze": {
+        if (!mod && !this.isSharer(a)) return;
+        meta.frozen = !!m.on; await this.save(); this.bcastRoom();
+        return;
+      }
+
+      /* Melden & Teilen */
+      case "share-req": {
+        if (meta.status === "closed" && !mod) { this.send(ws, { t: "share-denied", reason: "closed" }); return; }
+        if (!meta.fixed && !a.admin) {
+          const limit = +this.env.MONTHLY_GB_LIMIT || 900;
+          let used = 0; try { used = await this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).usageGb(); } catch { }
+          if (used >= limit) { this.send(ws, { t: "share-denied", reason: "limit" }); return; }
+        }
+        if (this.isSharer(a)) { this.send(ws, { t: "share-ok" }); return; }
+        if (mod || (meta.autoApprove && !meta.sharer)) { await this.setSharer(a.uid, a.name); return; }
+        if (!meta.hands.some(h => h.uid === a.uid)) meta.hands.push({ uid: a.uid, name: a.name, at: now() });
+        await this.save(); this.bcastRoom();
+        return;
+      }
+      case "share-cancel": {
+        meta.hands = meta.hands.filter(h => h.uid !== a.uid);
+        await this.save(); this.bcastRoom();
+        return;
+      }
+      case "share-stop": {
+        if (this.isSharer(a) || mod) await this.endShare(this.isSharer(a) ? "stopped" : "host");
+        return;
+      }
+      case "approve": case "deny": {
+        if (!mod) return;
+        const uid = String(m.uid || "");
+        const h = meta.hands.find(x => x.uid === uid);
+        if (!h) return;
+        if (m.t === "deny" || !this.isPresent(uid)) {
+          meta.hands = meta.hands.filter(x => x.uid !== uid);
+          await this.save();
+          this.sendTo(uid, { t: "share-denied", reason: "host" });
+          this.bcastRoom();
+          return;
+        }
+        await this.setSharer(uid, h.name);
+        return;
+      }
+
+      /* Host-Werkzeuge */
+      case "kick": {
+        if (!mod) return;
+        const uid = String(m.uid || "");
+        if (!uid || uid === a.uid) return;
+        const target = this.people().find(p => p.a.uid === uid);
+        if (target && target.a.admin && !a.admin) return;
+        if (!meta.banned.includes(uid)) meta.banned.push(uid);
+        meta.hands = meta.hands.filter(h => h.uid !== uid);
+        meta.allowed = meta.allowed.filter(x => x !== uid);
+        for (const p of this.people()) {
+          if (p.a.uid !== uid) continue;
+          p.a.left = true; try { p.ws.serializeAttachment(p.a); } catch { }
+          this.send(p.ws, { t: "kicked" }); try { p.ws.close(4003, "kicked"); } catch { }
+        }
+        if (meta.sharer && meta.sharer.uid === uid) await this.endShare("kicked", true);
+        if (meta.hostUid === uid) this.pickHost();
+        await this.save();
+        this.bcast({ t: "users", users: this.userList() });
+        this.bcastRoom(); await this.reportLobby();
+        return;
+      }
+      case "makehost": {
+        if (!mod) return;
+        const uid = String(m.uid || "");
+        if (!this.isPresent(uid)) return;
+        if (meta.fixed && !a.admin) return; // im festen Raum vergibt nur der Admin
+        meta.hostUid = uid; meta.timers.hostGrace = 0;
+        await this.save(); this.bcastRoom();
+        return;
+      }
+      case "allow": {
+        if (!mod) return;
+        const uid = String(m.uid || "");
+        meta.allowed = meta.allowed.filter(x => x !== uid);
+        if (m.on) meta.allowed.push(uid);
+        await this.save(); this.bcastRoom();
+        return;
+      }
+      case "policy": {
+        if (!mod) return;
+        if (["all", "selected", "host"].includes(m.draw)) meta.drawPolicy = m.draw;
+        if (typeof m.auto === "boolean") meta.autoApprove = m.auto;
+        await this.save(); this.bcastRoom();
+        return;
+      }
+      case "status": {
+        if (!mod) return;
+        const st = m.status;
+        if (st === "end" && !meta.fixed) { await this.destroy("host"); return; }
+        if (!["open", "locked", "closed"].includes(st)) return;
+        if (st === "closed" && !meta.fixed) return;
+        const wasOpen = meta.status === "open";
+        if (st === "closed") await this.closeFixed();
+        else meta.status = st;
+        if (st === "open" && !wasOpen && meta.fixed) await this.webhook();
+        // Wartende, die jetzt reinkommen, brauchen keinen neuen Host, der Admin bleibt Host
+        await this.save(); this.bcastRoom(); await this.reportLobby();
+        return;
+      }
+
+      case "sfu": await this.onSfu(ws, a, m); return;
+    }
+  }
+
+  /* ---------- Video-Server (Cloudflare Realtime SFU) ---------- */
+  async sfuCall(method, path, body) {
+    const appId = this.env.REALTIME_APP_ID, secret = this.env.REALTIME_APP_SECRET;
+    if (!appId || !secret) throw new Error("not-configured");
+    const res = await fetch(`${SFU_API}/apps/${appId}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let data = {};
+    try { data = await res.json(); } catch { }
+    if (!res.ok && !data.errorCode) { data.errorCode = "http-" + res.status; data.errorDescription = data.errorDescription || ("HTTP " + res.status); }
+    return data;
+  }
+  async closeTracks(live) {
+    try { await this.sfuCall("PUT", `/sessions/${live.sessionId}/tracks/close`, { tracks: [{ mid: live.mid }], force: true }); } catch { }
+  }
+  async onSfu(ws, a, m) {
+    const reply = data => this.send(ws, Object.assign({ t: "sfu-res", rq: m.rq }, data));
+    try {
+      if (m.op === "push") {
+        if (!this.isSharer(a)) return reply({ error: "not-sharer" });
+        const sdp = String(m.sdp || ""), mid = String(m.mid || "");
+        if (!sdp || !mid || sdp.length > 200000) return reply({ error: "bad" });
+        const trackName = "screen-" + rnd(10);
+        const s = await this.sfuCall("POST", "/sessions/new");
+        if (!s.sessionId) return reply({ error: "sfu", detail: s.errorDescription || "Sitzung konnte nicht erstellt werden" });
+        const r = await this.sfuCall("POST", `/sessions/${s.sessionId}/tracks/new`, {
+          sessionDescription: { type: "offer", sdp },
+          tracks: [{ location: "local", mid, trackName }]
+        });
+        const tr = r.tracks && r.tracks[0];
+        if (r.errorCode || !r.sessionDescription || (tr && tr.errorCode)) {
+          return reply({ error: "sfu", detail: r.errorDescription || (tr && tr.errorDescription) || "Video konnte nicht gesendet werden" });
+        }
+        if (!this.isSharer(a)) { await this.closeTracks({ sessionId: s.sessionId, mid }); return reply({ error: "not-sharer" }); }
+        const old = this.meta.sharer.live;
+        this.meta.sharer.live = { sessionId: s.sessionId, trackName, mid, simulcast: !!m.simulcast };
+        await this.save();
+        reply({ sdp: r.sessionDescription.sdp, type: r.sessionDescription.type || "answer" });
+        this.bcastRoom();
+        await this.reportLobby();
+        if (old) await this.closeTracks(old);
+        return;
+      }
+      if (m.op === "pull") {
+        const live = this.meta.sharer && this.meta.sharer.live;
+        if (!live) return reply({ error: "no-share" });
+        const s = await this.sfuCall("POST", "/sessions/new");
+        if (!s.sessionId) return reply({ error: "sfu", detail: s.errorDescription || "Sitzung konnte nicht erstellt werden" });
+        const track = { location: "remote", sessionId: live.sessionId, trackName: live.trackName };
+        if (live.simulcast) track.simulcast = { preferredRid: m.rid === "h" ? "h" : "f", priorityOrdering: "asciibetical", ridNotAvailable: "asciibetical" };
+        const r = await this.sfuCall("POST", `/sessions/${s.sessionId}/tracks/new`, { tracks: [track] });
+        const tr = r.tracks && r.tracks[0];
+        if (r.errorCode || !r.sessionDescription || (tr && tr.errorCode)) {
+          return reply({ error: "sfu", detail: r.errorDescription || (tr && tr.errorDescription) || "Video konnte nicht abgerufen werden" });
+        }
+        a.pull = s.sessionId; ws.serializeAttachment(a);
+        return reply({ sessionId: s.sessionId, sdp: r.sessionDescription.sdp, type: r.sessionDescription.type || "offer", key: live.sessionId + "/" + live.trackName });
+      }
+      if (m.op === "answer") {
+        if (!m.sessionId || m.sessionId !== a.pull) return reply({ error: "session" });
+        const r = await this.sfuCall("PUT", `/sessions/${m.sessionId}/renegotiate`, { sessionDescription: { type: "answer", sdp: String(m.sdp || "") } });
+        if (r.errorCode) return reply({ error: "sfu", detail: r.errorDescription || r.errorCode });
+        return reply({ ok: true });
+      }
+      reply({ error: "op" });
+    } catch (e) {
+      const msg = String((e && e.message) || e);
+      reply({ error: msg === "not-configured" ? "not-configured" : "sfu", detail: msg });
+    }
+  }
+
+  async iceServers() {
+    const stun = this.env.STUN_URL === "none" ? [] : [{ urls: this.env.STUN_URL || "stun:stun.cloudflare.com:3478" }];
+    const id = this.env.TURN_KEY_ID, tok = this.env.TURN_KEY_TOKEN;
+    if (!id || !tok) return stun;
+    if (this._ice && this._ice.exp > now()) return this._ice.list;
+    const call = path => fetch(`${SFU_API}/turn/keys/${id}/credentials/${path}`, {
+      method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ ttl: 86400 })
+    }).then(r => r.ok ? r.json() : null).catch(() => null);
+    try {
+      let d = await call("generate-ice-servers");
+      if (!d || !d.iceServers) d = await call("generate");
+      let list = d && d.iceServers;
+      if (list && !Array.isArray(list)) list = [list];
+      if (list && list.length) { this._ice = { list, exp: now() + 6 * 3600e3 }; return list; }
+    } catch { }
+    return stun;
+  }
+
+  async flushUsage() {
+    const b = this.usagePending; this.usagePending = 0;
+    if (!b) return;
+    try { await this.env.LOBBY.get(this.env.LOBBY.idFromName("main")).addUsage(b); } catch { this.usagePending += b; }
+  }
+
+  async webhook() {
+    const hook = String(this.env.DISCORD_WEBHOOK_URL || "");
+    if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(hook) || !this.meta.origin) return;
+    try {
+      await fetch(hook, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: `🔴 **${this.meta.name}** ist jetzt offen: ${this.meta.origin}/#room=${this.meta.id}`, allowed_mentions: { parse: [] } })
+      });
+    } catch { }
+  }
+}
+
+
+  const lobbyStub = { update: async () => {}, remove: async () => {}, addUsage: async () => {}, usageGb: async () => 0 };
+  const ENV = { COMMUNITY_CODE: '', ADMIN_KEY: '', MAX_PEOPLE, REALTIME_APP_ID: 'p2p', REALTIME_APP_SECRET: 'p2p', LOBBY: { idFromName: () => 'main', get: () => lobbyStub } };
+
+  class P2PRoom extends Room {
+    constructor(ctx, env){ super(ctx, env); this.waits = new Map(); }
+    async onMessage(ws, a, m){
+      if (m.t === 'p2p-offer' || m.t === 'p2p-ok'){ const w = this.waits.get(m.sid); if (w){ this.waits.delete(m.sid); w(m); } return; }
+      return super.onMessage(ws, a, m);
+    }
+    ask(uid, msg, ms = 15000){
+      return new Promise(res => {
+        this.waits.set(msg.sid, res); this.sendTo(uid, msg);
+        setTimeout(() => { if (this.waits.has(msg.sid)){ this.waits.delete(msg.sid); res({ error: 'timeout' }); } }, ms);
+      });
+    }
+    async onSfu(ws, a, m){
+      const reply = d => this.send(ws, Object.assign({ t: 'sfu-res', rq: m.rq }, d));
+      if (m.op === 'push'){
+        if (!this.isSharer(a)) return reply({ error: 'not-sharer' });
+        this.meta.sharer.live = { sessionId: 'p2p-' + a.uid, trackName: rndId(8), mid: '0' };
+        await this.save(); reply({ ok: true }); this.bcastRoom(); return;
+      }
+      if (m.op === 'pull'){
+        const sh = this.meta.sharer;
+        if (!sh || !sh.live) return reply({ error: 'no-share' });
+        const sid = rndId(10);
+        a.pull = sid; ws.serializeAttachment(a);
+        const r = await this.ask(sh.uid, { t: 'p2p-offer-req', sid, to: a.uid });
+        if (r.error || !r.sdp) return reply({ error: 'sfu', detail: r.error === 'timeout' ? 'Der Teilende antwortet nicht.' : 'Kein Bild verfügbar.' });
+        return reply({ sessionId: sid, sdp: r.sdp, type: 'offer', key: sh.live.sessionId + '/' + sh.live.trackName });
+      }
+      if (m.op === 'answer'){
+        if (!m.sessionId || m.sessionId !== a.pull) return reply({ error: 'session' });
+        const sh = this.meta.sharer; if (!sh) return reply({ error: 'no-share' });
+        const r = await this.ask(sh.uid, { t: 'p2p-answer', sid: m.sessionId, sdp: String(m.sdp || '') });
+        return reply(r.error ? { error: 'sfu', detail: 'Verbindung zum Teilenden fehlgeschlagen.' } : { ok: true });
+      }
+      reply({ error: 'op' });
+    }
+    async closeTracks(){} async reportLobby(){} async flushUsage(){ this.usagePending = 0; } async webhook(){}
+    async iceServers(){ return ICE; }
+  }
+
+  // Nachbildung der Cloudflare-Umgebung im Browser
+  class ServerSocket {
+    constructor(sendFn, closeFn){ this.readyState = 1; this._s = sendFn; this._c = closeFn; this._att = null; }
+    send(d){ if (this.readyState === 1) this._s(d); }
+    close(){ if (this.readyState === 3) return; this.readyState = 3; this._c && this._c(); }
+    serializeAttachment(v){ this._att = v == null ? null : JSON.stringify(v); }
+    deserializeAttachment(){ return this._att ? JSON.parse(this._att) : null; }
+  }
+  function makeCtx(){
+    const sockets = new Set(), map = new Map(), clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+    const ctx = {
+      storage: {
+        timer: null,
+        async get(k){ return clone(map.get(k)); },
+        async put(k, v){ if (typeof k === 'object'){ for (const [a, b] of Object.entries(k)) map.set(a, clone(b)); return; } map.set(k, clone(v)); },
+        async delete(k){ if (Array.isArray(k)){ k.forEach(x => map.delete(x)); return k.length; } return map.delete(k); },
+        async list({ prefix = '' } = {}){ const m = new Map(); [...map.keys()].sort().forEach(k => k.startsWith(prefix) && m.set(k, clone(map.get(k)))); return m; },
+        async deleteAll(){ map.clear(); },
+        async setAlarm(t){ clearTimeout(this.timer); this.timer = setTimeout(() => { ctx.room && ctx.room.alarm().catch(e => console.error(e)); }, Math.max(0, t - Date.now())); },
+        async deleteAlarm(){ clearTimeout(this.timer); }
+      },
+      acceptWebSocket(ws){ sockets.add(ws); },
+      getWebSockets(){ return [...sockets].filter(s => s.readyState === 1); },
+      setWebSocketAutoResponse(){},
+      blockConcurrencyWhile(fn){ ctx._ready = fn(); return ctx._ready; }
+    };
+    return ctx;
+  }
+
+  /* ---------- Raum-Betrieb im Browser des Erstellers ---------- */
+  const servers = {};
+  async function ensureServer(roomId){
+    if (servers[roomId]) return servers[roomId];
+    const ctx = makeCtx(), room = new P2PRoom(ctx, ENV); ctx.room = room;
+    await ctx._ready;
+    let info = {}; try { info = JSON.parse(localStorage.getItem(hostKey(roomId)) || '{}'); } catch(e){}
+    await room.init({ id: roomId, name: info.name || 'Raum', by: info.by || '', origin: location.origin });
+    const srv = { room, ctx, peer: null, online: false };
+    servers[roomId] = srv;
+    srv.attachLocal = sock => {
+      const ss = new ServerSocket(d => setTimeout(() => sock._deliver(d), 0), () => { setTimeout(() => { if (sock.readyState !== 3){ sock.readyState = 3; sock.onclose && sock.onclose({}); } }, 50); });
+      ctx.acceptWebSocket(ss); ss.serializeAttachment({ authed: false, at: Date.now() });
+      return ss;
+    };
+    try { await loadPeerLib(); openServerPeer(srv, roomId, 0); }
+    catch(e){ console.error(e); }
+    return srv;
+  }
+  function openServerPeer(srv, roomId, attempt){
+    if (servers[roomId] !== srv) return;
+    const peer = new Peer(PREFIX + roomId, peerOpts());
+    srv.peer = peer;
+    peer.on('open', () => { srv.online = true; });
+    peer.on('connection', conn => {
+      const ss = new ServerSocket(d => { try { if (conn.open) conn.send(d); } catch(e){} }, () => setTimeout(() => { try { conn.close(); } catch(e){} }, 400));
+      srv.ctx.acceptWebSocket(ss); ss.serializeAttachment({ authed: false, at: Date.now() });
+      conn.on('data', d => { if (ss.readyState === 1) srv.room.webSocketMessage(ss, typeof d === 'string' ? d : JSON.stringify(d)).catch(e => console.error(e)); });
+      const gone = () => { if (ss.readyState !== 3){ ss.readyState = 3; srv.room.webSocketClose(ss).catch(() => {}); } };
+      conn.on('close', gone); conn.on('error', gone);
+    });
+    peer.on('error', e => {
+      console.warn('Raum-Peer', e.type);
+      if (e.type === 'unavailable-id' && attempt < 10){ try { peer.destroy(); } catch(x){} setTimeout(() => openServerPeer(srv, roomId, attempt + 1), 2000); }
+      else if (['network', 'server-error', 'socket-error'].includes(e.type)){ srv.online = false; setTimeout(() => { if (srv.peer === peer && !peer.destroyed){ try { peer.reconnect(); } catch(x){} } }, 3000); }
+    });
+    peer.on('disconnected', () => { srv.online = false; setTimeout(() => { if (srv.peer === peer && !peer.destroyed){ try { peer.reconnect(); } catch(x){} } }, 1500); });
+  }
+  function endServer(roomId){
+    const srv = servers[roomId]; if (!srv) return;
+    delete servers[roomId];
+    srv.room.destroy('host').catch(() => {});
+    setTimeout(() => { try { srv.peer && srv.peer.destroy(); } catch(e){} }, 800);
+  }
+
+  /* ---------- Bild direkt vom Teilenden an jeden Zuschauer ---------- */
+  const media = {
+    pcs: new Map(),
+    async offer(m, reply){
+      const stream = S.share && S.share.stream;
+      if (!stream) return reply({ t: 'p2p-offer', sid: m.sid, error: 'nostream' });
+      const pc = new RTCPeerConnection({ iceServers: ICE, bundlePolicy: 'max-bundle' });
+      this.pcs.set(m.sid, pc);
+      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)){ this.pcs.delete(m.sid); try { pc.close(); } catch(e){} } };
+      const q = QUALITY[S.quality] || QUALITY.hd;
+      const tr = pc.addTransceiver(stream.getVideoTracks()[0], { direction: 'sendonly', sendEncodings: [{ maxBitrate: q.kbps * 1000, maxFramerate: q.fps }] });
+      try { const p = tr.sender.getParameters(); p.degradationPreference = 'maintain-resolution'; await tr.sender.setParameters(p); } catch(e){}
+      try {
+        await pc.setLocalDescription(await pc.createOffer()); await waitIce(pc);
+        reply({ t: 'p2p-offer', sid: m.sid, sdp: pc.localDescription.sdp });
+      } catch(e){ reply({ t: 'p2p-offer', sid: m.sid, error: 'sdp' }); }
+    },
+    async answer(m, reply){
+      const pc = this.pcs.get(m.sid);
+      try { if (pc) await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }); reply({ t: 'p2p-ok', sid: m.sid }); }
+      catch(e){ reply({ t: 'p2p-ok', sid: m.sid, error: 'sdp' }); }
+    },
+    stopAll(){ for (const pc of this.pcs.values()){ try { pc.close(); } catch(e){} } this.pcs.clear(); }
+  };
+  const sender = { async replaceTrack(t){ for (const pc of media.pcs.values()) for (const s of pc.getSenders()){ try { await s.replaceTrack(t); } catch(e){} } } };
+
+  /* ---------- Ersatz für die WebSocket-Verbindung ---------- */
+  class P2PSocket {
+    constructor(url){
+      this.readyState = 0; this.onopen = this.onmessage = this.onclose = null;
+      this.roomId = (String(url).split('/api/room/')[1] || '').split('/')[0];
+      this._start().catch(e => { console.error(e); this._deny(); });
+    }
+    _deliver(str){
+      if (this.readyState === 3) return;
+      let m; try { m = JSON.parse(str); } catch(e){ return; }
+      const reply = d => this.send(JSON.stringify(d));
+      if (m.t === 'p2p-offer-req'){ media.offer(m, reply); return; }
+      if (m.t === 'p2p-answer'){ media.answer(m, reply); return; }
+      if (m.t === 'share-end' || (m.t === 'room' && !(m.room.sharer && m.room.sharer.uid === S.uid))) media.stopAll();
+      this.onmessage && this.onmessage({ data: str });
+    }
+    async _start(){
+      if (isCreator(this.roomId)){
+        const srv = await ensureServer(this.roomId);
+        const ss = srv.attachLocal(this);
+        this._send = d => srv.room.webSocketMessage(ss, d).catch(e => console.error(e));
+        this._close = () => { if (ss.readyState !== 3){ ss.readyState = 3; srv.room.webSocketClose(ss).catch(() => {}); } };
+        this.readyState = 1; this.onopen && this.onopen();
+        return;
+      }
+      await loadPeerLib();
+      for (let attempt = 0; attempt < 5; attempt++){
+        if (this.readyState === 3) return;
+        const r = await this._try();
+        if (r === 'ok') return;
+        await sleep(2500);
+      }
+      this._deny();
+    }
+    _try(){
+      return new Promise(res => {
+        let done = false; const fin = v => { if (!done){ done = true; res(v); } };
+        const peer = new Peer(peerOpts()); this.peer = peer;
+        peer.on('open', () => {
+          if (this.readyState === 3){ try { peer.destroy(); } catch(e){} return fin('closed'); }
+          const conn = peer.connect(PREFIX + this.roomId, { reliable: true });
+          conn.on('open', () => {
+            if (this.readyState === 3){ try { peer.destroy(); } catch(e){} return fin('closed'); }
+            this._send = d => { try { if (conn.open) conn.send(d); } catch(e){} };
+            this._close = () => { try { conn.close(); } catch(e){} try { peer.destroy(); } catch(e){} };
+            this.readyState = 1; this.onopen && this.onopen(); fin('ok');
+          });
+          conn.on('data', d => this._deliver(typeof d === 'string' ? d : JSON.stringify(d)));
+          conn.on('close', () => { if (done && this.readyState === 1){ this.readyState = 3; try { peer.destroy(); } catch(e){} this.onclose && this.onclose({}); } });
+        });
+        peer.on('error', e => { if (!done){ try { peer.destroy(); } catch(x){} fin('retry'); } });
+        setTimeout(() => { if (!done){ try { peer.destroy(); } catch(x){} fin('retry'); } }, 12000);
+      });
+    }
+    _deny(){
+      const was = this.readyState; this.readyState = 1;
+      this._deliver(JSON.stringify({ t: 'denied', reason: 'nohost', msg: 'Der Raum ist gerade nicht erreichbar. Die Person, die ihn erstellt hat, muss den Raum offen haben (Fenster nicht schließen).' }));
+      this.readyState = 3;
+    }
+    send(d){ if (d === 'ping' || this.readyState !== 1) return; this._send && this._send(d); }
+    close(){ if (this.readyState === 3) return; this.readyState = 3; this._close && this._close(); }
+  }
+  P2PSocket.OPEN = 1;
+  window.WebSocket = P2PSocket;
+
+  /* ---------- Ersatz für die Server-API ---------- */
+  const realFetch = window.fetch.bind(window);
+  const J = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json' } });
+  window.fetch = async (url, opts = {}) => {
+    const s = String(url);
+    if (!s.includes('/api/')) return realFetch(url, opts);
+    const p = '/api/' + s.split('/api/')[1].split('?')[0], m = (opts.method || 'GET').toUpperCase();
+    let b = {}; try { b = JSON.parse(opts.body || '{}'); } catch(e){}
+    if (p === '/api/config') return J({ version: 'mini', needCode: false, fixed: [], sfuReady: true, mini: true });
+    if (p === '/api/check') return J({ ok: true, admin: false });
+    if (p === '/api/rooms' && m === 'GET') return J({ rooms: [] });
+    if (p === '/api/rooms' && m === 'POST'){
+      const name = String(b.name || 'Raum').trim().slice(0, 40);
+      const slug = name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'raum';
+      const id = slug + '-' + rndId(6);
+      try { localStorage.setItem(hostKey(id), JSON.stringify({ name, by: b.by || '', t: Date.now() })); } catch(e){}
+      setTimeout(renderMine, 0);
+      return J({ id, name });
+    }
+    return J({ error: 'notfound' }, 404);
+  };
+
+  /* ---------- Steuerung für die App ---------- */
+  window.__CL_P2P = {
+    sender,
+    stopAll: () => media.stopAll(),
+    confirmLeave(){
+      const id = S.roomId, srv = id && servers[id];
+      if (!srv || !srv.room.meta) return true;
+      const others = srv.room.userList().filter(u => u.uid !== S.uid).length;
+      if (others && !confirm('Du hast diesen Raum erstellt. Wenn du gehst, endet der Call für alle.\n\nWirklich verlassen?')) return false;
+      endServer(id); return true;
+    }
+  };
+  addEventListener('beforeunload', e => {
+    const id = typeof S !== 'undefined' && S.roomId, srv = id && servers[id];
+    if (srv && srv.room.meta && srv.room.userList().filter(u => u.uid !== S.uid).length){ e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ---------- Startseite anpassen ---------- */
+  function renderMine(){
+    const box = document.getElementById('miniMine'); if (!box) return;
+    const list = myRooms();
+    box.innerHTML = list.length ? `<h2>Meine Räume (Link bleibt gleich)</h2><div class="grid">${list.map(r => `
+      <div class="rc"><h3>${esc(r.name || r.id)}</h3><div class="meta">Du betreibst diesen Raum, solange dein Fenster offen ist.</div>
+      <div style="display:flex;gap:8px"><button class="btn primary" style="flex:1" data-open="${esc(r.id)}">Öffnen</button><button class="btn" data-copy="${esc(r.id)}">Link</button><button class="btn" data-del="${esc(r.id)}" title="Aus der Liste entfernen">✕</button></div></div>`).join('')}</div>` : '';
+    box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { location.hash = 'room=' + b.dataset.open; });
+    box.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const l = location.origin + location.pathname + '#room=' + b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Link kopiert, einfach in Discord einfügen.'), () => toast('Link: ' + l, 6000)); });
+    box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Raum aus deiner Liste entfernen? Der Link funktioniert danach nicht mehr.')){ try { localStorage.removeItem(hostKey(b.dataset.del)); } catch(e){} renderMine(); } });
+  }
+  addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style');
+    st.textContent = '#lbFixed,#lbAdmin,details.adm{display:none!important} #lbRooms{display:none} .lb-sec:has(#lbRooms){display:none} .mini-info{margin-top:22px;padding:14px 16px;border-radius:10px;background:rgba(41,98,255,.1);border:1px solid rgba(41,98,255,.35);font-size:13.5px;color:var(--txt2);max-width:720px} .mini-info b{color:#fff}';
+    document.head.appendChild(st);
+    const hero = document.querySelector('.hero');
+    if (hero){
+      hero.querySelector('h1').textContent = 'Chart Live · kleine Runde';
+      const info = document.createElement('div'); info.className = 'mini-info';
+      info.innerHTML = '<b>So geht’s:</b> Raum erstellen → der Link wird kopiert → in Discord schicken. Die anderen klicken drauf, geben ihren Namen ein und sind drin. Für <b>bis zu 4–5 Personen</b>.<br><b>Wichtig:</b> Dein Browser-Fenster ist der Raum. Lass es offen, solange ihr callt. Den Link kannst du jedes Mal wiederverwenden.';
+      hero.appendChild(info);
+    }
+    const create = document.getElementById('newName');
+    const sec = create && create.closest('.lb-sec');
+    if (sec){ const mine = document.createElement('div'); mine.className = 'lb-sec'; mine.id = 'miniMine'; sec.after(mine); }
+    renderMine();
+    document.title = 'Chart Live · kleine Runde';
+  });
+  addEventListener('hashchange', () => setTimeout(renderMine, 50));
+})();
+
+</script>
+<script>
+'use strict';
+/* =========================================================================
+   Chart Live 2.0 – Bildschirm teilen + gemeinsam zeichnen wie in TradingView
+   Verbindung: WebSocket zum Raum-Server (Cloudflare), Video über Cloudflare
+   Realtime (SFU). Zeichnungen in normierten Koordinaten (0..1) relativ zum
+   sichtbaren Videobild, damit sie auf jedem Bildschirm an derselben Stelle sitzen.
+   ========================================================================= */
+
+/* ---------------- Konstanten ---------------- */
+const COLORS = ['#2962ff','#f23645','#089981','#ff9800','#9c27b0','#ffeb3b','#00bcd4','#e91e63','#ffffff','#787b86'];
+const QUALITY = {
+  sd:  { label: '720p · sparsam', w: 1280, h: 720,  fps: 30, kbps: 2500 },
+  hd:  { label: '1080p · HD',     w: 1920, h: 1080, fps: 30, kbps: 4500 },
+  qhd: { label: '1440p · Ultra',  w: 2560, h: 1440, fps: 30, kbps: 8000 }
+};
+const FIB = [[0,'#787b86'],[0.236,'#f23645'],[0.382,'#ff9800'],[0.5,'#4caf50'],[0.618,'#089981'],[0.786,'#00bcd4'],[1,'#787b86'],[1.618,'#2962ff']];
+const FONT = '-apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,"Segoe UI",sans-serif';
+
+// Werkzeuge (bewusst wenige, alle direkt in der Leiste): n = Anzahl Punkte (Infinity = beliebig), free = Freihand
+const T = {
+  select:{name:'Auswählen & Verschieben', kb:'V'},
+  pen:{name:'Pinsel', free:true, kb:'P'},
+  rect:{name:'Rechteck / Zone, an allen Seiten ziehbar', n:2, kb:'R'},
+  trend:{name:'Trendlinie, Shift = waagerecht', n:2, kb:'L'},
+  fib:{name:'Fibonacci-Retracement', n:2, kb:'G'},
+  marker:{name:'Textmarker', free:true, kb:'M'},
+  path:{name:'Pfad, Doppelklick beendet', n:Infinity},
+  text:{name:'Text', n:1, kb:'T'},
+  laser:{name:'Laserpointer', kb:'X'},
+  erase:{name:'Radierer', kb:'E'}
+};
+const TOOLBAR = ['select', '|', 'pen', 'rect', 'trend', 'fib', 'marker', 'path', 'text', '|', 'laser', 'erase'];
+
+/* ---------------- Icons (eigene, schlicht) ---------------- */
+const IC = {
+  select:'<path d="M6 3l11 8.5-5.2 1.1L15 19l-2.3 1-3.2-6.3L6 17z"/>',
+  trend:'<path d="M5.5 18.5L18.5 5.5"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="5" r="1.8"/>',
+  ray:'<path d="M5.5 18.5L21 3"/><circle cx="5" cy="19" r="1.8"/><circle cx="13" cy="11" r="1.8"/>',
+  extline:'<path d="M2 22L22 2"/><circle cx="8" cy="16" r="1.8"/><circle cx="16" cy="8" r="1.8"/>',
+  arrowline:'<path d="M5 19L18 6M10 5.5h8.5V14"/>',
+  hline:'<path d="M2 12h20"/><circle cx="12" cy="12" r="1.8"/>',
+  hray:'<path d="M9 12h13"/><circle cx="7" cy="12" r="1.8"/>',
+  vline:'<path d="M12 2v20"/><circle cx="12" cy="12" r="1.8"/>',
+  cross:'<path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="1.8"/>',
+  channel:'<path d="M3 14L14 3M10 21L21 10"/><path d="M6.5 17.5l11-11" stroke-dasharray="2 2.5"/>',
+  fib:'<path d="M3 4.5h18M3 8.5h18M3 12h18M3 15.5h18M3 19.5h18" stroke-width="1.3"/><path d="M5 19.5L19 4.5" stroke-dasharray="2 2"/>',
+  fibext:'<path d="M3 20l5-9 4 5" stroke-dasharray="2 2"/><path d="M12 4h9M12 8h9M12 12h9M12 16h9" stroke-width="1.3"/>',
+  fibchannel:'<path d="M3 11L11 3M3 16L16 3M3 21L21 3" stroke-width="1.3"/>',
+  fibtime:'<path d="M4 3v18M6.5 3v18M9 3v18M13 3v18M20 3v18" stroke-width="1.3"/>',
+  xabcd:'<path d="M2 18L7 5l4 9 5-6 6 10"/><path d="M2 18L11 14M11 14L22 18" stroke-dasharray="2 2" stroke-width="1.2"/>',
+  abcd:'<path d="M3 19L9 6l5 8 7-10"/>',
+  hs:'<path d="M2 17l3.5-6 3 3L12 4l3.5 10 3-3L22 17"/><path d="M5 14.5h14" stroke-dasharray="2 2" stroke-width="1.2"/>',
+  elliott:'<path d="M2 20l4.5-8 3 4L15 4l3 5.5L22 3"/>',
+  elliottc:'<path d="M3 4l7 12 4-6 7 10"/>',
+  triangle:'<path d="M12 4l9 15H3z"/>',
+  long:'<path d="M4 5h16v14H4z"/><path d="M4 12h16" stroke-width="2"/><path d="M15 9.5l-3-3-3 3" />',
+  short:'<path d="M4 5h16v14H4z"/><path d="M4 12h16" stroke-width="2"/><path d="M9 14.5l3 3 3-3"/>',
+  pen:'<path d="M4 20l4-1L19 8l-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/>',
+  marker:'<path d="M14.5 4.5l5 5-8 8H7v-4.5z"/><path d="M4 21h11" stroke-width="2.4" opacity=".7"/>',
+  rect:'<rect x="4" y="6.5" width="16" height="11" rx="1"/>',
+  ellipse:'<ellipse cx="12" cy="12" rx="9" ry="6"/>',
+  path:'<path d="M3 18l5-8 5 5 6-9"/><path d="M15.5 6H19v3.5"/>',
+  text:'<path d="M5 5.5h14M12 5.5V19M9 19h6"/>',
+  note:'<path d="M4 4h16v11H11l-4 4v-4H4z"/><path d="M8 8.5h8M8 11.5h5"/>',
+  arrowup:'<path d="M12 4l6 7h-4v9h-4v-9H6z"/>',
+  arrowdown:'<path d="M12 20l6-7h-4V4h-4v9H6z"/>',
+  flag:'<path d="M6 21V4"/><path d="M6 4h12l-3 4 3 4H6"/>',
+  laser:'<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7.5" opacity=".45"/>',
+  erase:'<path d="M8 20h12M5.5 14.5l8-8 6 6-6 6H9.5z"/><path d="M9.5 10.5l6 6"/>',
+  lock:'<rect x="5.5" y="10.5" width="13" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 017 0v3"/>',
+  unlock:'<rect x="5.5" y="10.5" width="13" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 016.8-1.2"/>',
+  eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  eyeoff:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/><path d="M4 20L20 4"/>',
+  trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',
+  freeze:'<path d="M9 5v14M15 5v14"/>',
+  full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  screen:'<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+  users:'<path d="M16 20v-1.5a4 4 0 00-4-4H6.5a4 4 0 00-4 4V20"/><circle cx="9.2" cy="7.5" r="3.5"/><path d="M21.5 20v-1.5a4 4 0 00-3-3.85M15.8 4.15a3.5 3.5 0 010 6.7"/>',
+  link:'<path d="M10 14a4.5 4.5 0 006.4 0l3.2-3.2a4.5 4.5 0 00-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3.2 3.2a4.5 4.5 0 006.4 6.4l1-1"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+  more:'<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>',
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  exit:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+  close:'<path d="M6 6l12 12M18 6L6 18"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  chart:'<path d="M4 16l5-6 4 3 7-8"/>'
+};
+const icon = (k, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[k] || ''}</svg>`;
+
+/* ---------------- Helfer ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const ls = {
+  get(k, d){ try { const v = localStorage.getItem('cl2_' + k); return v === null ? d : v; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('cl2_' + k, v); } catch(e){} },
+  del(k){ try { localStorage.removeItem('cl2_' + k); } catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function cleanName(n){ return String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24); }
+function validColor(c){ return typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : '#2962ff'; }
+let toastT;
+function toast(msg, ms = 2800){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+function beep(){
+  try {
+    const ac = beep.ac || (beep.ac = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = 880; g.gain.value = 0.0001; o.connect(g); g.connect(ac.destination);
+    const t = ac.currentTime; g.gain.exponentialRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.start(t); o.stop(t + 0.26);
+  } catch(e){}
+}
+
+/* ---------------- Zustand ---------------- */
+const S = {
+  cfg: null, uid: '', name: '', color: '#2962ff', code: '', adminKey: '', isAdmin: false,
+  roomId: null, ws: null, wsOk: false, retry: 0, leaving: false, fatal: false, pingT: null,
+  you: null, room: null, users: [], shapes: [], previews: new Map(), lasers: new Map(), recent: new Map(),
+  ice: [], sfuReady: true,
+  tool: 'select', groupLast: {}, style: { color: '#2962ff', w: 2, ls: 0 }, lockTool: false, hideAll: false, showNames: false,
+  sel: null, drag: null, creating: null, hover: null, undo: [],
+  share: { state: 'idle', stream: null, pc: null, gen: 0, sender: null },
+  view: { pc: null, gen: 0, key: null, stream: null, lastBytes: 0 },
+  quality: 'hd', showStats: false, mobile: false, panelOpen: true, dirty: true, pip: null, knownHands: new Set(), lobbyT: null
+};
+
+/* =========================================================================
+   Start, Einrichtung, Lobby
+   ========================================================================= */
+function apiHeaders(){ const h = { 'content-type': 'application/json' }; if (S.code) h['x-code'] = S.code; if (S.adminKey) h['x-admin'] = S.adminKey; return h; }
+async function api(path, opts = {}){
+  const res = await fetch(path, { ...opts, headers: { ...apiHeaders(), ...(opts.headers || {}) } });
+  let body = {}; try { body = await res.json(); } catch(e){}
+  return { status: res.status, ok: res.ok, body };
+}
+function show(id){ ['setup','lobby','room'].forEach(x => $('#' + x).classList.toggle('hidden', x !== id)); }
+function hashRoom(){ const m = (location.hash || '').match(/^#room=([a-z0-9-]{2,40})$/i); return m ? m[1].toLowerCase() : null; }
+
+async function boot(){
+  S.mobile = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  document.body.classList.toggle('mobile', S.mobile);
+  S.uid = ls.get('uid', ''); if (S.uid.length < 8){ S.uid = rid(12); ls.set('uid', S.uid); }
+  S.name = ls.get('name', ''); S.color = validColor(ls.get('color', COLORS[Math.floor(Math.random() * 8)]));
+  S.code = ls.get('code', ''); S.adminKey = ls.get('admin', '');
+  S.quality = QUALITY[ls.get('quality', 'hd')] ? ls.get('quality', 'hd') : 'hd';
+  S.style = { color: validColor(ls.get('scolor', '#2962ff')), w: clamp(+ls.get('sw', 2) || 2, 1, 4), ls: clamp(+ls.get('sls', 0) || 0, 0, 2) };
+  S.showNames = ls.get('names', '0') === '1';
+  staticIcons();
+  try { S.cfg = await (await fetch('/api/config', { cache: 'no-store' })).json(); }
+  catch(e){ document.body.innerHTML = '<div style="padding:40px;font-family:sans-serif;color:#d1d4dc">Server nicht erreichbar. Bitte Seite neu laden.</div>'; return; }
+  if (S.code || S.adminKey){
+    const r = await api('/api/check', { method: 'POST', body: JSON.stringify({ code: S.code, adminKey: S.adminKey }) }).catch(() => null);
+    if (r && r.body){ S.isAdmin = !!r.body.admin; if (!r.body.ok){ S.code = ''; ls.del('code'); } }
+  }
+  addEventListener('hashchange', route);
+  if (!S.name || (S.cfg.needCode && !S.code && !S.isAdmin)) showSetup(); else route();
+}
+function route(){
+  if (!S.name || (S.cfg && S.cfg.needCode && !S.code && !S.isAdmin)){ showSetup(); return; }
+  const id = hashRoom();
+  if (id){ if (S.roomId !== id) enterRoom(id); }
+  else { if (S.roomId) leaveRoom(true); showLobby(); }
+}
+
+function staticIcons(){
+  $('#lbSettings').innerHTML = icon('gear'); $('#backBtn').innerHTML = icon('back'); $('#linkBtn').innerHTML = icon('link');
+  $('#peopleIco').innerHTML = icon('users'); $('#hostBtn').innerHTML = icon('sliders'); $('#pnClose').innerHTML = icon('close');
+  $('#sbDel').innerHTML = icon('trash'); $('#sbText').innerHTML = icon('edit'); $('#leaveIco').innerHTML = icon('exit');
+}
+
+/* ----- Einrichtung ----- */
+function showSetup(msg){
+  show('setup');
+  $('#suName').value = S.name; $('#suCode').value = S.code; $('#suAdmin').value = S.adminKey;
+  $('#suCodeWrap').classList.toggle('hidden', !(S.cfg && S.cfg.needCode));
+  const box = $('#suColors'); box.innerHTML = '';
+  COLORS.slice(0, 9).forEach(c => {
+    const b = document.createElement('button'); b.className = 'sw' + (c === S.color ? ' on' : ''); b.style.background = c;
+    b.onclick = () => { S.color = c; $$('#suColors .sw').forEach(x => x.classList.toggle('on', x === b)); };
+    box.appendChild(b);
+  });
+  $('#setupMsg').textContent = msg || ''; $('#setupMsg').className = msg ? 'err' : '';
+  setTimeout(() => (S.name ? $('#suCode') : $('#suName')).focus(), 50);
+}
+async function setupGo(){
+  const name = cleanName($('#suName').value);
+  if (!name){ $('#setupMsg').textContent = 'Bitte gib deinen Namen ein.'; $('#setupMsg').className = 'err'; $('#suName').focus(); return; }
+  const code = $('#suCode').value.trim(), adminKey = $('#suAdmin').value.trim();
+  $('#suGo').disabled = true; $('#setupMsg').textContent = 'Prüfe…'; $('#setupMsg').className = '';
+  const r = await api('/api/check', { method: 'POST', body: JSON.stringify({ code, adminKey }) }).catch(() => null);
+  $('#suGo').disabled = false;
+  if (!r){ $('#setupMsg').textContent = 'Server nicht erreichbar.'; $('#setupMsg').className = 'err'; return; }
+  if (adminKey && !r.body.admin){ $('#setupMsg').textContent = 'Admin-Schlüssel stimmt nicht.'; $('#setupMsg').className = 'err'; return; }
+  if (!r.body.ok){ $('#setupMsg').textContent = 'Der Community-Code stimmt nicht. Frag im Discord nach dem aktuellen Code.'; $('#setupMsg').className = 'err'; return; }
+  S.name = name; S.code = code; S.adminKey = adminKey; S.isAdmin = !!r.body.admin;
+  ls.set('name', name); ls.set('color', S.color); ls.set('code', code);
+  if (adminKey) ls.set('admin', adminKey); else ls.del('admin');
+  route();
+}
+$('#suGo').onclick = setupGo;
+['#suName','#suCode','#suAdmin'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') setupGo(); }));
+
+/* ----- Lobby ----- */
+function showLobby(){
+  show('lobby');
+  $('#lbMe').textContent = S.name; $('#lbMeDot').style.background = S.color;
+  $('#lbAdm').classList.toggle('hidden', !S.isAdmin);
+  document.title = 'Chart Live';
+  refreshLobby();
+  clearInterval(S.lobbyT); S.lobbyT = setInterval(() => { if (!$('#lobby').classList.contains('hidden')) refreshLobby(); }, 8000);
+}
+function statusLabel(st){ return st === 'open' ? 'Offen' : st === 'locked' ? 'Gesperrt' : 'Geschlossen'; }
+async function refreshLobby(){
+  const r = await api('/api/rooms').catch(() => null);
+  if (!r) return;
+  if (r.status === 403){ S.code = ''; ls.del('code'); showSetup('Der Community-Code ist nicht mehr gültig. Bitte den aktuellen Code eingeben.'); return; }
+  const rooms = (r.body.rooms || []);
+  const fixed = rooms.filter(x => x.fixed), others = rooms.filter(x => !x.fixed);
+  $('#lbFixed').innerHTML = fixed.map(f => `
+    <div class="feat">
+      <div class="ico">${icon('chart')}</div>
+      <div style="flex:1;min-width:0">
+        <h3>${esc(f.name)}</h3>
+        <div class="meta"><span class="pill ${f.status}">${statusLabel(f.status)}</span>
+          <span>${f.count} ${f.count === 1 ? 'Person' : 'Personen'}</span>
+          ${f.sharer ? `<span class="live-dot">${esc(f.sharer)} teilt</span>` : ''}</div>
+      </div>
+      <button class="btn primary" data-join="${esc(f.id)}" style="height:40px">${f.status === 'closed' && !S.isAdmin ? 'Warten & beitreten' : 'Beitreten'}</button>
+    </div>`).join('');
+  $('#lbRooms').innerHTML = others.length ? others.map(x => `
+    <div class="rc">
+      <h3>${esc(x.name)}</h3>
+      <div class="meta"><span class="pill ${x.status}">${statusLabel(x.status)}</span><span>${x.count} ${x.count === 1 ? 'Person' : 'Personen'}</span>
+        ${x.sharer ? `<span class="live-dot">${esc(x.sharer)}</span>` : ''}</div>
+      <div class="meta">${x.by ? 'von ' + esc(x.by) : ''}</div>
+      <button class="btn ${x.status === 'locked' ? '' : 'primary'}" data-join="${esc(x.id)}">${x.status === 'locked' ? 'Gesperrt' : 'Beitreten'}</button>
+    </div>`).join('') : '<div class="empty">Gerade ist kein Community-Raum offen. Erstell einfach einen, der Link lässt sich danach in Discord teilen.</div>';
+  $$('[data-join]').forEach(b => b.onclick = () => { location.hash = 'room=' + b.dataset.join; });
+  // Admin
+  $('#lbAdmin').classList.toggle('hidden', !S.isAdmin);
+  if (S.isAdmin){
+    const a = await api('/api/admin').catch(() => null);
+    if (a && a.ok){
+      const u = a.body.usage, pct = clamp(u.gb / u.freeGb * 100, 0, 100);
+      $('#lbUsage').innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:13px"><b style="color:#fff">Video-Verbrauch ${esc(u.month)}</b><span class="muted">ca. ${u.gb.toFixed(1)} GB von ${u.freeGb} GB gratis</span></div>
+        <div class="bar"><i style="width:${pct}%;background:${pct > 85 ? 'var(--red)' : pct > 60 ? 'var(--orange)' : 'var(--green)'}"></i></div>
+        <div class="muted" style="font-size:12px">Schätzung aus den Empfangsdaten der Zuschauer. Kostenbremse für Community-Räume ab ${u.limitGb} GB. Genaue Zahlen im Cloudflare-Dashboard unter Realtime.</div>
+        <div class="adm-list">${a.body.rooms.filter(x => x.count || !x.fixed || x.status !== 'closed').map(x => `
+          <div class="adm-row"><span class="pill ${x.status}">${statusLabel(x.status)}</span><b style="flex:1;color:#fff">${esc(x.name)}</b>
+          <span class="muted">${x.count} P.</span><button class="btn danger sm" data-aclose="${esc(x.id)}">${x.fixed ? 'Schließen' : 'Beenden'}</button></div>`).join('')}</div>`;
+      $$('[data-aclose]').forEach(b => b.onclick = async () => {
+        if (!confirm('Raum wirklich schließen? Alle Teilnehmer werden rausgenommen.')) return;
+        await api('/api/admin/close', { method: 'POST', body: JSON.stringify({ id: b.dataset.aclose }) }); refreshLobby();
+      });
+    }
+  }
+}
+async function createRoom(){
+  const name = $('#newName').value.trim();
+  if (name.length < 2){ $('#newMsg').textContent = 'Bitte einen Namen mit mindestens 2 Zeichen.'; return; }
+  $('#newBtn').disabled = true; $('#newMsg').textContent = '';
+  const r = await api('/api/rooms', { method: 'POST', body: JSON.stringify({ name, by: S.name }) }).catch(() => null);
+  $('#newBtn').disabled = false;
+  if (!r){ $('#newMsg').textContent = 'Server nicht erreichbar.'; return; }
+  if (r.status === 409){ $('#newMsg').textContent = `Es sind schon ${r.body.max} Räume offen. Tritt einem bestehenden bei oder warte kurz.`; return; }
+  if (!r.ok){ $('#newMsg').textContent = 'Raum konnte nicht erstellt werden.'; return; }
+  $('#newName').value = '';
+  location.hash = 'room=' + r.body.id;
+  setTimeout(() => copyLink(true), 600);
+}
+$('#newBtn').onclick = createRoom;
+$('#newName').addEventListener('keydown', e => { if (e.key === 'Enter') createRoom(); });
+$('#lbSettings').onclick = openSettings;
+
+function openSettings(){
+  const m = $('#modal');
+  m.innerHTML = `<div class="card">
+    <div class="brand">${icon('gear')}Einstellungen</div>
+    <label class="fl">Name</label><input id="stName" maxlength="24" value="${esc(S.name)}">
+    <label class="fl">Deine Farbe (Laser &amp; Liste)</label><div class="swrow" id="stColors"></div>
+    <label class="fl">Qualität, wenn du teilst</label>
+    <select id="stQ">${Object.entries(QUALITY).map(([k, q]) => `<option value="${k}" ${k === S.quality ? 'selected' : ''}>${q.label}</option>`).join('')}</select>
+    <div class="muted" style="font-size:12px;margin-top:6px">1080p reicht für scharfe Charts. 1440p nur bei sehr großen Monitoren und guter Leitung.</div>
+    ${S.cfg && S.cfg.needCode ? `<label class="fl">Community-Code</label><input id="stCode" value="${esc(S.code)}">` : ''}
+    <label class="fl">Admin-Schlüssel (optional)</label><input id="stAdmin" type="password" value="${esc(S.adminKey)}">
+    <div id="stMsg" style="min-height:18px;margin-top:10px;font-size:13px"></div>
+    <div style="display:flex;gap:10px;margin-top:10px"><button class="btn" id="stCancel" style="flex:1">Abbrechen</button><button class="btn primary" id="stSave" style="flex:1">Speichern</button></div>
+  </div>`;
+  m.classList.remove('hidden');
+  let col = S.color;
+  const box = $('#stColors');
+  COLORS.slice(0, 9).forEach(c => { const b = document.createElement('button'); b.className = 'sw' + (c === col ? ' on' : ''); b.style.background = c; b.onclick = () => { col = c; $$('#stColors .sw').forEach(x => x.classList.toggle('on', x === b)); }; box.appendChild(b); });
+  $('#stCancel').onclick = () => m.classList.add('hidden');
+  m.onclick = e => { if (e.target === m) m.classList.add('hidden'); };
+  $('#stSave').onclick = async () => {
+    const name = cleanName($('#stName').value) || S.name;
+    const code = $('#stCode') ? $('#stCode').value.trim() : S.code, adminKey = $('#stAdmin').value.trim();
+    const r = await api('/api/check', { method: 'POST', body: JSON.stringify({ code, adminKey }) }).catch(() => null);
+    if (!r || !r.body.ok){ $('#stMsg').innerHTML = '<span class="err">Code oder Admin-Schlüssel stimmt nicht.</span>'; return; }
+    if (adminKey && !r.body.admin){ $('#stMsg').innerHTML = '<span class="err">Admin-Schlüssel stimmt nicht.</span>'; return; }
+    S.name = name; S.color = col; S.code = code; S.adminKey = adminKey; S.isAdmin = !!r.body.admin; S.quality = $('#stQ').value;
+    ls.set('name', name); ls.set('color', col); ls.set('code', code); ls.set('quality', S.quality);
+    if (adminKey) ls.set('admin', adminKey); else ls.del('admin');
+    m.classList.add('hidden');
+    if (S.roomId){ send({ t: 'me', name, color: col }); toast('Gespeichert'); if (S.isAdmin !== !!(S.you && S.you.admin)) { toast('Admin-Rechte gelten ab dem nächsten Betreten des Raums.'); } }
+    else showLobby();
+  };
+}
+
+/* =========================================================================
+   Raum: Verbindung
+   ========================================================================= */
+function enterRoom(id){
+  if (S.roomId) leaveRoom(true);
+  clearInterval(S.lobbyT);
+  S.roomId = id; S.leaving = false; S.fatal = false; S.retry = 0;
+  S.room = null; S.you = null; S.users = []; S.shapes = []; S.previews.clear(); S.lasers.clear(); S.recent.clear();
+  S.sel = null; S.creating = null; S.drag = null; S.undo = []; S.knownHands = new Set();
+  show('room');
+  $('#rName').textContent = '…'; $('#rStatus').className = 'pill hidden';
+  S.panelOpen = innerWidth > 900 && !S.mobile;
+  $('#panel').classList.toggle('hidden', !S.panelOpen);
+  $('#cards').innerHTML = '';
+  buildLeftbar(); setTool(S.mobile ? 'select' : 'select');
+  updateUI(); connect();
+}
+function leaveRoom(silent){
+  S.leaving = true;
+  if (S.share.state !== 'idle') stopShare(true);
+  stopPull();
+  closePip();
+  try { S.ws && S.ws.close(1000); } catch(e){}
+  S.ws = null; S.roomId = null; S.room = null;
+  clearInterval(S.pingT);
+  $('#cards').innerHTML = '';
+  setVideo(null);
+  closePop();
+  if (!silent) location.hash = '';
+}
+function connect(){
+  if (!S.roomId || S.leaving) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  let ws;
+  try { ws = new WebSocket(`${proto}://${location.host}/api/room/${S.roomId}/ws`); } catch(e){ return reconnectLater(); }
+  S.ws = ws;
+  ws.onopen = () => {
+    if (S.ws !== ws) return;
+    ws.send(JSON.stringify({ t: 'hello', uid: S.uid, name: S.name, color: S.color, code: S.code, adminKey: S.adminKey, mobile: S.mobile }));
+  };
+  ws.onmessage = e => { if (S.ws !== ws || e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch(x){ return; } onMsg(m); };
+  ws.onclose = () => {
+    if (S.ws !== ws) return;
+    S.wsOk = false;
+    for (const [, r] of sfuPending) r({ error: 'disconnected' }); sfuPending.clear();
+    if (S.leaving || S.fatal) return;
+    $('#netBanner').classList.remove('hidden');
+    reconnectLater();
+  };
+  clearInterval(S.pingT);
+  S.pingT = setInterval(() => { if (S.ws && S.ws.readyState === 1) S.ws.send('ping'); }, 25000);
+}
+function reconnectLater(){ const d = Math.min(8000, 600 * 2 ** S.retry++); setTimeout(() => { if (!S.leaving && !S.fatal && S.roomId) connect(); }, d); }
+function send(m){ if (S.ws && S.ws.readyState === 1){ S.ws.send(JSON.stringify(m)); return true; } return false; }
+
+// Anfrage/Antwort an den Video-Server über den Raum-Server
+const sfuPending = new Map(); let sfuRq = 0;
+function sfu(data, timeout = 25000){
+  return new Promise(res => {
+    const rq = ++sfuRq; sfuPending.set(rq, res);
+    if (!send({ t: 'sfu', rq, ...data })){ sfuPending.delete(rq); res({ error: 'disconnected' }); return; }
+    setTimeout(() => { if (sfuPending.has(rq)){ sfuPending.delete(rq); res({ error: 'timeout' }); } }, timeout);
+  });
+}
+
+function onMsg(m){
+  switch (m.t){
+    case 'welcome': {
+      S.wsOk = true; S.retry = 0; $('#netBanner').classList.add('hidden');
+      S.you = m.you; S.ice = Array.isArray(m.ice) ? m.ice : []; S.sfuReady = m.sfuReady !== false;
+      S.users = m.users || [];
+      S.shapes = (m.shapes || []).filter(Boolean);
+      S.previews.clear(); S.dirty = true;
+      if (S.sel && !S.shapes.some(s => s.id === S.sel)) S.sel = null;
+      onRoom(m.room, true);
+      if (!S.sfuReady && isMod()) toast('Hinweis: Der Video-Server ist noch nicht eingerichtet (Cloudflare Realtime fehlt). Siehe Anleitung.', 6000);
+      break;
+    }
+    case 'room': onRoom(m.room); break;
+    case 'users': S.users = m.users || []; renderPanel(); updateTop(); S.dirty = true; break;
+    case 'add': if (m.shape && !S.shapes.some(s => s.id === m.shape.id)){ S.shapes.push(m.shape); S.recent.set(m.shape.id, performance.now()); } S.previews.delete(m.shape && m.shape.uid); S.dirty = true; break;
+    case 'ack': break;
+    case 'prev': if (m.shape) S.previews.set(m.uid, m.shape); else S.previews.delete(m.uid); S.dirty = true; break;
+    case 'upd': {
+      const i = S.shapes.findIndex(s => s.id === m.shape.id);
+      if (i >= 0 && !(S.drag && S.drag.id === m.shape.id)) S.shapes[i] = m.shape;
+      S.dirty = true; break;
+    }
+    case 'del': S.shapes = S.shapes.filter(s => s.id !== m.id); if (S.sel === m.id) select(null); S.dirty = true; break;
+    case 'clearmine': S.shapes = S.shapes.filter(s => s.uid !== m.uid); if (S.sel && !S.shapes.some(s => s.id === S.sel)) select(null); S.dirty = true; break;
+    case 'clearall': S.shapes = []; S.previews.clear(); select(null); S.undo = []; S.dirty = true; if (!m.silent) toast((m.by || 'Der Host') + ' hat alle Zeichnungen gelöscht'); break;
+    case 'laser': { const arr = S.lasers.get(m.uid) || []; arr.push({ x: m.x, y: m.y, t: performance.now() }); if (arr.length > 40) arr.shift(); S.lasers.set(m.uid, arr); S.dirty = true; break; }
+    case 'toast': toast(m.msg); break;
+    case 'share-ok': {
+      if (!S.share.stream){ send({ t: 'share-stop' }); break; }
+      S.share.state = 'ok'; maybePush(); updateUI(); break;
+    }
+    case 'share-denied': {
+      const why = m.reason === 'limit' ? 'Das monatliche Gratis-Kontingent ist fast aufgebraucht. Teilen geht gerade nur im Mentoring-Raum.' : m.reason === 'closed' ? 'Der Raum ist geschlossen.' : 'Der Host hat deine Anfrage abgelehnt.';
+      stopLocalShare(); toast(why, 4500); updateUI(); break;
+    }
+    case 'share-end': {
+      const was = S.share.state !== 'idle';
+      stopLocalShare();
+      if (was && m.reason !== 'stopped') toast(m.reason === 'replaced' ? 'Jemand anderes teilt jetzt.' : m.reason === 'host' ? 'Der Host hat deine Übertragung beendet.' : 'Deine Übertragung wurde beendet.');
+      updateUI(); break;
+    }
+    case 'sfu-res': { const r = sfuPending.get(m.rq); if (r){ sfuPending.delete(m.rq); r(m); } break; }
+    case 'kicked': fatal('Du wurdest aus dem Raum entfernt.'); break;
+    case 'replaced': fatal('Du hast den Raum in einem anderen Tab oder Fenster geöffnet.'); break;
+    case 'ended': fatal(m.reason === 'empty' ? 'Der Raum wurde geschlossen, weil er leer war.' : 'Der Raum wurde beendet.'); break;
+    case 'denied': {
+      if (m.reason === 'code'){ S.fatal = true; leaveRoom(true); S.code = ''; ls.del('code'); history.replaceState(null, '', location.pathname); showSetup('Der Community-Code stimmt nicht. Bitte den aktuellen Code eingeben.'); return; }
+      const why = { gone: 'Diesen Raum gibt es nicht mehr. Erstell einfach einen neuen.', kicked: 'Du wurdest aus diesem Raum entfernt.', full: 'Der Raum ist voll.', locked: 'Der Raum ist gesperrt. Der Host lässt gerade niemand Neues rein.', uid: 'Fehler bei der Anmeldung. Bitte neu laden.' }[m.reason] || 'Kein Zutritt.';
+      fatal(m.msg || why); break;
+    }
+  }
+}
+function fatal(msg){
+  S.fatal = true;
+  leaveRoom(true);
+  history.replaceState(null, '', location.pathname);
+  showLobby();
+  toast(msg, 5000);
+}
+
+/* ---------------- Raumzustand ---------------- */
+function isMod(){ return !!(S.you && (S.you.admin || (S.room && S.room.hostUid === S.uid))); }
+function amSharer(){ return !!(S.room && S.room.sharer && S.room.sharer.uid === S.uid); }
+function canDraw(){
+  if (S.mobile || !S.room) return false;
+  if (isMod()) return true;
+  if (S.room.status === 'closed') return false;
+  if (amSharer()) return true;
+  if (S.room.drawPolicy === 'all') return true;
+  if (S.room.drawPolicy === 'selected') return (S.room.allowed || []).includes(S.uid);
+  return false;
+}
+function canEdit(s){ return !!s && canDraw() && (s.uid === S.uid || isMod()); }
+function userBy(uid){ return S.users.find(u => u.uid === uid); }
+
+function onRoom(room, first){
+  const prevHands = S.room ? S.room.hands : [];
+  S.room = room;
+  // Teilen: bin ich (noch) der Teilende?
+  if (amSharer()){
+    stopPull();
+    if (S.share.stream && video.srcObject !== S.share.stream) setVideo(S.share.stream);
+    maybePush();
+  } else {
+    if (['ok','pushing','live'].includes(S.share.state)){ stopLocalShare(); toast('Deine Übertragung ist beendet.'); }
+    const key = room.sharer && room.sharer.live ? room.sharer.live.key : null;
+    if (key !== S.view.key){ S.view.key = key; if (key) startPull(); else { stopPull(); setVideo(null); } }
+  }
+  if (S.share.state === 'waiting' && !amSharer() && !(room.hands || []).some(h => h.uid === S.uid) && !first){
+    // Anfrage ist verschwunden (z. B. nach Neuverbindung): erneut melden
+    send({ t: 'share-req' });
+  }
+  setFrozen(!!room.frozen);
+  // neue Meldungen für Host/Admin
+  if (isMod()){
+    for (const h of room.hands || []){
+      if (!S.knownHands.has(h.uid)){ S.knownHands.add(h.uid); showHandCard(h); }
+    }
+  }
+  for (const uid of [...S.knownHands]) if (!(room.hands || []).some(h => h.uid === uid)){ S.knownHands.delete(uid); const c = document.getElementById('hc_' + uid); if (c) c.remove(); }
+  if (!canDraw() && S.tool !== 'select'){ cancelCreate(); setTool('select'); }
+  updateUI();
+}
+
+/* =========================================================================
+   Teilen (Senden) und Zuschauen (Empfangen) über Cloudflare Realtime
+   ========================================================================= */
+const video = $('#video');
+function setVideo(stream){
+  if (video.srcObject !== stream) video.srcObject = stream || null;
+  if (stream){ video.play().catch(() => {}); if (S.room && S.room.frozen) video.addEventListener('playing', () => { if (S.room && S.room.frozen) video.pause(); }, { once: true }); }
+  S.dirty = true; updateStage();
+}
+video.addEventListener('resize', () => S.dirty = true);
+video.addEventListener('loadedmetadata', () => { S.dirty = true; updateStage(); });
+function setFrozen(on){
+  $('#frozenBadge').classList.toggle('hidden', !on);
+  if (on) video.pause(); else if (video.srcObject) video.play().catch(() => {});
+  $$('[data-act="freeze"]').forEach(b => b.classList.toggle('on', on));
+}
+function waitIce(pc, ms = 2500){
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise(res => {
+    const done = () => { clearTimeout(t); pc.removeEventListener('icegatheringstatechange', chk); res(); };
+    const chk = () => { if (pc.iceGatheringState === 'complete') done(); };
+    const t = setTimeout(done, ms);
+    pc.addEventListener('icegatheringstatechange', chk);
+  });
+}
+function sfuError(res){
+  if (res.error === 'not-configured') return 'Der Video-Server ist noch nicht eingerichtet (Cloudflare Realtime). Siehe Anleitung, Schritt 2.';
+  if (res.error === 'disconnected' || res.error === 'timeout') return 'Keine Antwort vom Server. Versuche es gleich nochmal.';
+  if (res.error === 'no-share') return '';
+  return 'Video-Fehler: ' + (res.detail || res.error);
+}
+
+async function shareClick(){
+  if (S.share.state === 'waiting'){ send({ t: 'share-cancel' }); stopLocalShare(); updateUI(); return; }
+  if (S.share.state !== 'idle'){ stopShare(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ toast('Dieser Browser kann nicht teilen. Bitte Chrome oder Edge am PC nutzen.'); return; }
+  if (S.room && S.room.status === 'closed' && !isMod()){ toast('Der Raum ist geschlossen.'); return; }
+  const stream = await pickScreen();
+  if (!stream) return;
+  S.share.stream = stream; S.share.state = 'waiting';
+  send({ t: 'share-req' });
+  if (!isMod() && !(S.room && S.room.autoApprove && !S.room.sharer)) toast('Anfrage gesendet. Sobald der Host erlaubt, sehen dich alle.');
+  updateUI();
+}
+async function pickScreen(){
+  const q = QUALITY[S.quality];
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({
+      video: { displaySurface: 'window', width: { max: q.w }, height: { max: q.h }, frameRate: { ideal: q.fps, max: q.fps } },
+      audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include'
+    });
+    const track = s.getVideoTracks()[0];
+    try { track.contentHint = 'detail'; } catch(e){}
+    track.addEventListener('ended', () => { if (S.share.stream === s) stopShare(); });
+    return s;
+  } catch(e){ toast('Freigabe abgebrochen.'); return null; }
+}
+function maybePush(){
+  if (S.share.state === 'ok' && amSharer() && S.share.stream){ S.share.state = 'pushing'; startPush(); updateUI(); }
+}
+async function startPush(){
+  const gen = ++S.share.gen;
+  if (S.share.pc){ try { S.share.pc.close(); } catch(e){} }
+  setVideo(S.share.stream);
+  if (window.__CL_P2P){ // Direktmodus: das Bild geht direkt an jeden Zuschauer
+    S.share.pc = null; S.share.sender = window.__CL_P2P.sender;
+    const res = await sfu({ op: 'push', sdp: 'p2p', mid: '0' });
+    if (gen !== S.share.gen) return;
+    if (res.error){ const msg = sfuError(res); if (msg) toast(msg, 6000); stopShare(); return; }
+    S.share.state = 'live'; updateUI(); return;
+  }
+  const pc = new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle' });
+  S.share.pc = pc;
+  const track = S.share.stream.getVideoTracks()[0], q = QUALITY[S.quality];
+  let tr, simulcast = !window.__CL_NO_SIMULCAST;
+  try {
+    if (!simulcast) throw 0;
+    tr = pc.addTransceiver(track, { direction: 'sendonly', sendEncodings: [
+      { rid: 'f', maxBitrate: q.kbps * 1000, maxFramerate: q.fps },
+      { rid: 'h', scaleResolutionDownBy: 2, maxBitrate: Math.round(q.kbps * 250), maxFramerate: q.fps }
+    ] });
+  } catch(e){
+    simulcast = false;
+    tr = pc.addTransceiver(track, { direction: 'sendonly', sendEncodings: [{ maxBitrate: q.kbps * 1000, maxFramerate: q.fps }] });
+  }
+  S.share.sender = tr.sender;
+  try { const p = tr.sender.getParameters(); p.degradationPreference = 'maintain-resolution'; await tr.sender.setParameters(p); } catch(e){}
+  pc.onconnectionstatechange = () => {
+    if (S.share.pc !== pc) return;
+    if (pc.connectionState === 'failed'){ toast('Verbindung zum Video-Server verloren, starte neu…'); setTimeout(() => { if (S.share.pc === pc && amSharer()) startPush(); }, 1500); }
+    updateStats();
+  };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await waitIce(pc);
+    if (gen !== S.share.gen) return;
+    const res = await sfu({ op: 'push', sdp: pc.localDescription.sdp, mid: tr.mid, simulcast });
+    if (gen !== S.share.gen) return;
+    if (res.error){ const msg = sfuError(res); if (msg) toast(msg, 6000); stopShare(); return; }
+    await pc.setRemoteDescription({ type: 'answer', sdp: res.sdp });
+    S.share.state = 'live';
+    if (!S.pip && window.documentPictureInPicture && !ls.get('pipHint', '')){ ls.set('pipHint', '1'); toast('Tipp: „Mini-Fenster“ oben zeigt dir die Zeichnungen schwebend über deinem Chart.', 6000); }
+  } catch(e){ console.error(e); if (gen === S.share.gen){ toast('Teilen fehlgeschlagen: ' + (e.message || e)); stopShare(); } }
+  updateUI();
+}
+async function switchSource(){
+  if (!['live','pushing','ok'].includes(S.share.state)) return;
+  const s = await pickScreen(); if (!s) return;
+  const old = S.share.stream; S.share.stream = s;
+  try { if (S.share.sender) await S.share.sender.replaceTrack(s.getVideoTracks()[0]); } catch(e){ console.warn(e); }
+  setVideo(s);
+  if (old) old.getTracks().forEach(t => t.stop());
+  if (S.pip) S.pip.vid.srcObject = s;
+  send({ t: 'clearall' }); S.shapes = []; S.dirty = true;
+  toast('Quelle gewechselt');
+}
+function stopShare(){
+  if (S.share.state === 'waiting') send({ t: 'share-cancel' });
+  else if (S.share.state !== 'idle') send({ t: 'share-stop' });
+  stopLocalShare(); updateUI();
+}
+function stopLocalShare(){
+  S.share.gen++;
+  if (S.share.pc){ try { S.share.pc.close(); } catch(e){} }
+  if (S.share.stream){ S.share.stream.getTracks().forEach(t => t.stop()); }
+  if (video.srcObject && video.srcObject === S.share.stream) setVideo(null);
+  S.share = { state: 'idle', stream: null, pc: null, gen: S.share.gen, sender: null };
+  if (window.__CL_P2P) window.__CL_P2P.stopAll();
+  closePip();
+  // falls jemand anderes live ist, wieder zuschauen
+  if (S.room && S.room.sharer && S.room.sharer.live && S.room.sharer.uid !== S.uid){ S.view.key = S.room.sharer.live.key; startPull(); }
+}
+
+async function startPull(){
+  const gen = ++S.view.gen;
+  if (S.view.pc){ try { S.view.pc.close(); } catch(e){} S.view.pc = null; }
+  if (!S.room || !S.room.sharer || !S.room.sharer.live) return;
+  const pc = new RTCPeerConnection({ iceServers: S.ice, bundlePolicy: 'max-bundle' });
+  S.view.pc = pc; S.view.lastBytes = 0;
+  pc.ontrack = e => { if (S.view.pc !== pc) return; S.view.stream = new MediaStream([e.track]); setVideo(S.view.stream); };
+  pc.onconnectionstatechange = () => {
+    if (S.view.pc !== pc) return;
+    if (pc.connectionState === 'failed'){ setTimeout(() => { if (S.view.pc === pc && gen === S.view.gen) startPull(); }, 2000); }
+  };
+  try {
+    const res = await sfu({ op: 'pull', rid: S.mobile ? 'h' : 'f' });
+    if (gen !== S.view.gen){ pc.close(); return; }
+    if (res.error){
+      pc.close(); if (S.view.pc === pc) S.view.pc = null;
+      const msg = sfuError(res); if (msg) toast(msg, 5000);
+      if (res.error !== 'no-share' && res.error !== 'not-configured') setTimeout(() => { if (gen === S.view.gen && S.view.key) startPull(); }, 3000);
+      return;
+    }
+    await pc.setRemoteDescription({ type: res.type || 'offer', sdp: res.sdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await waitIce(pc);
+    if (gen !== S.view.gen){ pc.close(); return; }
+    const r2 = await sfu({ op: 'answer', sessionId: res.sessionId, sdp: pc.localDescription.sdp });
+    if (r2.error && gen === S.view.gen){ toast(sfuError(r2) || 'Video konnte nicht gestartet werden.'); setTimeout(() => { if (gen === S.view.gen && S.view.key) startPull(); }, 3000); }
+  } catch(e){ console.error(e); if (gen === S.view.gen) setTimeout(() => { if (gen === S.view.gen && S.view.key) startPull(); }, 3000); }
+}
+function stopPull(){
+  S.view.gen++;
+  if (S.view.pc){ try { S.view.pc.close(); } catch(e){} }
+  S.view.pc = null; S.view.key = amSharer() ? null : S.view.key;
+  if (S.view.stream && video.srcObject === S.view.stream) setVideo(null);
+  S.view.stream = null;
+}
+
+// Verbrauch melden (Bytes, die bei mir ankommen ≈ was Cloudflare abrechnet)
+setInterval(async () => {
+  const pc = S.view.pc; if (!pc || !S.wsOk) return;
+  try {
+    let bytes = 0;
+    (await pc.getStats()).forEach(x => { if (x.type === 'inbound-rtp') bytes += x.bytesReceived || 0; });
+    const d = bytes - S.view.lastBytes; S.view.lastBytes = bytes;
+    if (d > 0) send({ t: 'usage', b: d });
+  } catch(e){}
+}, 30000);
+
+/* ---------------- Mini-Fenster (Document Picture-in-Picture) ---------------- */
+async function openPip(){
+  if (S.pip){ closePip(); return; }
+  if (!window.documentPictureInPicture){ toast('Dein Browser unterstützt das Mini-Fenster nicht. Chrome oder Edge nutzen.'); return; }
+  try {
+    const w = await documentPictureInPicture.requestWindow({ width: 520, height: 320 });
+    const d = w.document;
+    d.title = 'Chart Live';
+    d.body.style.cssText = 'margin:0;background:#000;overflow:hidden';
+    const vid = d.createElement('video'); vid.muted = true; vid.autoplay = true; vid.playsInline = true;
+    vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain';
+    vid.srcObject = video.srcObject; vid.play().catch(() => {});
+    const cv = d.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+    d.body.append(vid, cv);
+    S.pip = { w, vid, cv };
+    const loop = () => { if (!S.pip || S.pip.w !== w || w.closed) return; renderPip(); w.requestAnimationFrame(loop); };
+    w.requestAnimationFrame(loop);
+    w.addEventListener('pagehide', () => { if (S.pip && S.pip.w === w) S.pip = null; updateUI(); });
+  } catch(e){ toast('Mini-Fenster konnte nicht geöffnet werden.'); }
+  updateUI();
+}
+function closePip(){ if (S.pip){ try { S.pip.w.close(); } catch(e){} S.pip = null; } }
+function renderPip(){
+  const { w, vid, cv } = S.pip;
+  if (vid.srcObject !== video.srcObject){ vid.srcObject = video.srcObject; vid.play().catch(() => {}); }
+  const dpr = w.devicePixelRatio || 1, cw = w.innerWidth, ch = w.innerHeight;
+  if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, cw, ch);
+  const r = fitRect(cw, ch, vid.videoWidth, vid.videoHeight);
+  drawScene(c, r, { pip: true });
+}
+
+/* =========================================================================
+   Geometrie & Zeichnen
+   ========================================================================= */
+const canvas = $('#canvas'), ctx = canvas.getContext('2d'), stage = $('#stage');
+function fitRect(sw, sh, vw, vh){ if (!vw || !vh){ vw = 16; vh = 9; } const sc = Math.min(sw / vw, sh / vh), w = vw * sc, h = vh * sc; return { x: (sw - w) / 2, y: (sh - h) / 2, w, h }; }
+function contentRect(){ return fitRect(stage.clientWidth, stage.clientHeight, video.srcObject ? video.videoWidth : 0, video.srcObject ? video.videoHeight : 0); }
+const P = (p, r) => [r.x + p[0] * r.w, r.y + p[1] * r.h];
+const scl = r => clamp(r.w / 1300, 0.6, 1.6);
+const lwOf = (s, r) => Math.max(1, (s.w || 2) * scl(r));
+const addv = (p, o, k = 1) => [p[0] + o[0] * k, p[1] + o[1] * k];
+function rgba(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+function fgFor(hex){ const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150 ? '#131722' : '#ffffff'; }
+function setDash(c, s, r){ const k = scl(r); c.setLineDash(s.ls === 1 ? [7 * k, 5 * k] : s.ls === 2 ? [1.5 * k, 4.5 * k] : []); }
+function seg(c, a, b){ c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+function polyPath(c, pts, close){ c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); }
+function arrowHead(c, a, b, size){
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  c.save(); c.setLineDash([]); c.beginPath(); c.moveTo(b[0], b[1]);
+  c.lineTo(b[0] - size * Math.cos(ang - 0.42), b[1] - size * Math.sin(ang - 0.42));
+  c.lineTo(b[0] - size * Math.cos(ang + 0.42), b[1] - size * Math.sin(ang + 0.42));
+  c.closePath(); c.fill(); c.restore();
+}
+function pill(c, txt, x, y, bg, fg, align, k){
+  k = k || 1; c.save(); c.setLineDash([]); c.font = `600 ${Math.round(11 * k)}px ${FONT}`;
+  const tw = c.measureText(txt).width, pw = tw + 10 * k, ph = 17 * k;
+  const px = align === 'right' ? x - pw : align === 'center' ? x - pw / 2 : x, py = y - ph / 2;
+  c.fillStyle = bg; c.beginPath(); if (c.roundRect) c.roundRect(px, py, pw, ph, 3 * k); else c.rect(px, py, pw, ph); c.fill();
+  c.fillStyle = fg; c.textBaseline = 'middle'; c.fillText(txt, px + 5 * k, y + 0.5);
+  c.restore(); return [px, py, pw, ph];
+}
+// Linie auf den Bildbereich verlängern (Liang-Barsky); both = in beide Richtungen
+function textFs(s, r){ return Math.round((11 + (s.w || 2) * 2.5) * scl(r)); }
+function drawShape(c, s, r){
+  const n = s.pts.length; if (!n) return;
+  const pp = s.pts.map(p => P(p, r));
+  const lw = lwOf(s, r), k = scl(r), col = s.color || '#2962ff';
+  c.save();
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
+  setDash(c, s, r);
+  switch (s.type){
+    case 'pen': case 'marker': {
+      if (s.type === 'marker'){ c.globalAlpha = 0.38; c.lineWidth = lw * 5; c.setLineDash([]); }
+      if (n === 1){ c.beginPath(); c.arc(pp[0][0], pp[0][1], c.lineWidth / 2, 0, Math.PI * 2); c.fill(); break; }
+      c.beginPath(); c.moveTo(pp[0][0], pp[0][1]);
+      for (let i = 1; i < n - 1; i++){ const mx = (pp[i][0] + pp[i + 1][0]) / 2, my = (pp[i][1] + pp[i + 1][1]) / 2; c.quadraticCurveTo(pp[i][0], pp[i][1], mx, my); }
+      c.lineTo(pp[n - 1][0], pp[n - 1][1]); c.stroke(); break;
+    }
+    case 'trend': seg(c, pp[0], pp[1] || pp[0]); break;
+    case 'fib': {
+      const a = pp[0], b = pp[1] || pp[0];
+      const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]);
+      const Y = L => b[1] + (a[1] - b[1]) * L;
+      c.setLineDash([]);
+      for (let i = 0; i < FIB.length - 1; i++){ c.fillStyle = rgba(FIB[i + 1][1], 0.1); const ya = Y(FIB[i][0]), yb = Y(FIB[i + 1][0]); c.fillRect(x0, Math.min(ya, yb), x1 - x0, Math.abs(yb - ya)); }
+      for (const [L, lc] of FIB){
+        const y = Y(L); c.strokeStyle = lc; c.lineWidth = Math.max(1, lw * 0.75); seg(c, [x0, y], [x1, y]);
+        c.fillStyle = lc; c.font = `600 ${Math.round(11 * k)}px ${FONT}`; c.textBaseline = 'middle'; c.textAlign = 'right'; c.fillText(String(L), x0 - 5 * k, y);
+      }
+      c.textAlign = 'left'; c.strokeStyle = rgba('#787b86', 0.9); c.lineWidth = 1; c.setLineDash([4 * k, 4 * k]); seg(c, a, b);
+      break;
+    }
+    case 'rect': {
+      const a = pp[0], b = pp[1] || pp[0];
+      const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+      c.save(); c.globalAlpha = 0.15; c.fillRect(x, y, w, h); c.restore(); c.strokeRect(x, y, w, h); break;
+    }
+    case 'path': { polyPath(c, pp); c.stroke(); if (n >= 2) arrowHead(c, pp[n - 2], pp[n - 1], Math.max(10, lw * 4.5)); break; }
+    case 'text': {
+      const p = pp[0], fs = textFs(s, r);
+      c.setLineDash([]); c.font = `600 ${fs}px ${FONT}`; c.textBaseline = 'top';
+      String(s.text || '').split('\n').forEach((ln, i) => {
+        c.lineWidth = Math.max(2.5, fs / 5); c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(ln, p[0], p[1] + i * fs * 1.25); c.fillText(ln, p[0], p[1] + i * fs * 1.25);
+      });
+      break;
+    }
+  }
+  c.restore();
+}
+
+/* ---------- Treffer-Geometrie (für Auswahl, Radierer, Hover) ---------- */
+function outline(s, r, c){
+  const pp = s.pts.map(p => P(p, r)), n = pp.length, out = { segs: [], polys: [], boxes: [], ells: [] };
+  const segs = (arr, close) => { for (let i = 1; i < arr.length; i++) out.segs.push([arr[i - 1], arr[i]]); if (close && arr.length > 2) out.segs.push([arr[arr.length - 1], arr[0]]); };
+  switch (s.type){
+    case 'pen': case 'marker': case 'path': segs(pp); if (n === 1) out.segs.push([pp[0], pp[0]]); break;
+    case 'trend': out.segs.push([pp[0], pp[1] || pp[0]]); break;
+    case 'fib': {
+      const a = pp[0], b = pp[1] || pp[0], Y = L => b[1] + (a[1] - b[1]) * L;
+      const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), ys = FIB.map(f => Y(f[0]));
+      out.boxes.push([x0, Math.min(...ys), Math.max(4, x1 - x0), Math.max(...ys) - Math.min(...ys)]); out.segs.push([a, b]); break;
+    }
+    case 'rect': { const a = pp[0], b = pp[1] || pp[0]; out.boxes.push([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]); break; }
+    case 'text': {
+      const fs = textFs(s, r); c.font = `600 ${fs}px ${FONT}`;
+      const lines = String(s.text || '').split('\n'), w = Math.max(...lines.map(l => c.measureText(l).width));
+      out.boxes.push([pp[0][0] - 3, pp[0][1] - 3, w + 6, lines.length * fs * 1.25 + 6]); break;
+    }
+  }
+  return out;
+}
+function distSeg(px, py, a, b){
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  let t = l2 ? ((px - a[0]) * dx + (py - a[1]) * dy) / l2 : 0; t = clamp(t, 0, 1);
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+function inPoly(x, y, pts){ let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / ((b[1] - a[1]) || 1e-9) + a[0])) ins = !ins; } return ins; }
+function hitShape(s, x, y, r){
+  const o = outline(s, r, ctx), tol = 6 + lwOf(s, r) * (s.type === 'marker' ? 3 : 1);
+  if (o.segs.some(([a, b]) => distSeg(x, y, a, b) <= tol)) return true;
+  if (o.boxes.some(([bx, by, bw, bh]) => x >= bx - 3 && x <= bx + bw + 3 && y >= by - 3 && y <= by + bh + 3)) return true;
+  if (o.polys.some(p => inPoly(x, y, p))) return true;
+  if (o.ells.some(([cx, cy, rx, ry]) => ((x - cx) ** 2) / Math.max(1, (rx + 4) ** 2) + ((y - cy) ** 2) / Math.max(1, (ry + 4) ** 2) <= 1)) return true;
+  return false;
+}
+function shapeAt(x, y, r){ for (let i = S.shapes.length - 1; i >= 0; i--) if (hitShape(S.shapes[i], x, y, r)) return S.shapes[i]; return null; }
+
+/* ---------- Griffe (Handles) ---------- */
+function rectBounds(s){ const a = s.pts[0], b = s.pts[1] || s.pts[0]; return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
+// Rechteck: 0–3 Ecken (oben links, oben rechts, unten rechts, unten links), 4–7 Seiten (oben, rechts, unten, links)
+function handles(s){
+  if (s.type === 'pen' || s.type === 'marker') return [];
+  if (s.type === 'rect'){ const [x0, y0, x1, y1] = rectBounds(s), xm = (x0 + x1) / 2, ym = (y0 + y1) / 2; return [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [xm, y0], [x1, ym], [xm, y1], [x0, ym]]; }
+  return s.pts.map(p => p.slice());
+}
+function moveHandle(s, i, p, base){
+  if (s.type === 'rect'){
+    let [x0, y0, x1, y1] = rectBounds(base || s);
+    const X = +p[0].toFixed(5), Y = +p[1].toFixed(5);
+    if (i === 0 || i === 3 || i === 7) x0 = X;
+    if (i === 1 || i === 2 || i === 5) x1 = X;
+    if (i === 0 || i === 1 || i === 4) y0 = Y;
+    if (i === 2 || i === 3 || i === 6) y1 = Y;
+    s.pts = [[Math.min(x0, x1), Math.min(y0, y1)], [Math.max(x0, x1), Math.max(y0, y1)]];
+    return;
+  }
+  s.pts[i] = p.slice();
+}
+function handleAt(s, x, y, r){
+  const hs = handles(s);
+  for (let i = 0; i < hs.length; i++){ const q = P(hs[i], r); if (Math.hypot(q[0] - x, q[1] - y) <= 9) return i; }
+  if (s.type === 'rect'){ // die ganze Seite ist greifbar, nicht nur der Punkt in der Mitte
+    const [x0, y0, x1, y1] = rectBounds(s), A = P([x0, y0], r), B = P([x1, y1], r), t = 7;
+    const inX = x >= A[0] - t && x <= B[0] + t, inY = y >= A[1] - t && y <= B[1] + t;
+    if (inX && Math.abs(y - A[1]) <= t) return 4;
+    if (inX && Math.abs(y - B[1]) <= t) return 6;
+    if (inY && Math.abs(x - A[0]) <= t) return 7;
+    if (inY && Math.abs(x - B[0]) <= t) return 5;
+  }
+  return -1;
+}
+const HANDLE_CURSOR = ['nwse-resize', 'nesw-resize', 'nwse-resize', 'nesw-resize', 'ns-resize', 'ew-resize', 'ns-resize', 'ew-resize'];
+// oberstes eigenes Rechteck, dessen Ecke/Seite unter dem Mauszeiger liegt
+function rectGrip(x, y, r, first){
+  const list = first ? [first] : [];
+  for (let i = S.shapes.length - 1; i >= 0; i--){ const s = S.shapes[i]; if (s !== first) list.push(s); }
+  for (const s of list){ if (!canEdit(s) || (s.type !== 'rect' && s !== first)) continue; const hi = handleAt(s, x, y, r); if (hi >= 0) return { s, hi }; }
+  return null;
+}
+
+/* ---------- Szene ---------- */
+function authorOf(s){ if (s.by) return s.by; const u = userBy(s.uid); return u ? u.name : ''; }
+function tagPoint(s){ return s.type === 'pen' || s.type === 'marker' || s.type === 'path' ? s.pts[s.pts.length - 1] : s.pts[Math.min(1, s.pts.length - 1)]; }
+const TAG_ABOVE = ['text','note','arrowup','arrowdown','flag','hline','hray','cross'];
+const TAG_MS = 4000;
+function drawTag(c, s, r, alpha){
+  const name = authorOf(s); if (!name) return;
+  const p = P(tagPoint(s), r), k = scl(r), above = TAG_ABOVE.includes(s.type);
+  const ty = s.type === 'arrowdown' || s.type === 'flag' ? p[1] - 40 * k : above ? p[1] - 14 * k : p[1] - 16;
+  c.save(); c.globalAlpha = alpha;
+  pill(c, name, clamp(above ? p[0] : p[0] + 10, r.x + 2, r.x + r.w - 80), clamp(ty, r.y + 10, r.y + r.h - 10), s.color, fgFor(s.color), 'left', k);
+  c.restore();
+}
+function drawScene(c, r, opt = {}){
+  const now = performance.now();
+  c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+  if (!S.hideAll){
+    for (const s of S.shapes){ if (S.drag && S.drag.id === s.id) continue; drawShape(c, s, r); }
+    if (S.drag && S.drag.shape) drawShape(c, S.drag.shape, r);
+    for (const s of S.shapes){
+      if (s.uid === S.uid && !S.showNames) continue;
+      let a = 0;
+      if (S.showNames) a = 0.9;
+      else if (S.recent.has(s.id)){ const age = now - S.recent.get(s.id); a = age < TAG_MS - 800 ? 1 : Math.max(0, (TAG_MS - age) / 800); }
+      if (a > 0) drawTag(c, s, r, a);
+    }
+    for (const [uid, s] of S.previews){ if (uid === S.uid) continue; drawShape(c, s, r); drawTag(c, s, r, 1); }
+    if (S.creating && !opt.pip) drawShape(c, S.creating.shape, r);
+  }
+  for (const [uid, arr] of S.lasers){
+    const u = userBy(uid), col = u ? u.color : '#f23645';
+    arr.forEach((p, i) => {
+      const age = (now - p.t) / 700, last = i === arr.length - 1;
+      c.globalAlpha = Math.max(0, 1 - age) * (last ? 1 : 0.5); c.fillStyle = col;
+      c.beginPath(); c.arc(r.x + p.x * r.w, r.y + p.y * r.h, last ? 7 : 4, 0, Math.PI * 2); c.fill();
+      if (last && u){ c.font = `600 12px ${FONT}`; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.strokeText(u.name, r.x + p.x * r.w + 12, r.y + p.y * r.h); c.fillText(u.name, r.x + p.x * r.w + 12, r.y + p.y * r.h); }
+    });
+    c.globalAlpha = 1;
+  }
+  // Auswahl
+  if (!opt.pip && S.sel && !S.hideAll){
+    const s = (S.drag && S.drag.id === S.sel && S.drag.shape) || S.shapes.find(x => x.id === S.sel);
+    if (s){
+      const ed = canEdit(s);
+      for (const h of handles(s)){
+        const q = P(h, r); c.beginPath(); c.arc(q[0], q[1], 5, 0, Math.PI * 2);
+        c.fillStyle = ed ? '#131722' : '#2a2e39'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = ed ? '#2962ff' : '#787b86'; c.setLineDash([]); c.stroke();
+      }
+      if (s.type === 'pen' || s.type === 'marker'){
+        const o = outline(s, r, c), xs = o.segs.flat().map(p => p[0]), ys = o.segs.flat().map(p => p[1]);
+        c.save(); c.strokeStyle = '#2962ff'; c.setLineDash([4, 4]); c.lineWidth = 1; c.strokeRect(Math.min(...xs) - 6, Math.min(...ys) - 6, Math.max(...xs) - Math.min(...xs) + 12, Math.max(...ys) - Math.min(...ys) + 12); c.restore();
+      }
+    }
+  }
+  c.restore();
+}
+function render(){
+  const now = performance.now();
+  let anim = false;
+  for (const [uid, arr] of S.lasers){ while (arr.length && now - arr[0].t > 700) arr.shift(); if (!arr.length) S.lasers.delete(uid); else anim = true; }
+  for (const [id, t] of S.recent) if (now - t > TAG_MS) S.recent.delete(id);
+  if (S.recent.size) anim = true;
+  if (S.roomId && (S.dirty || anim)){
+    S.dirty = false;
+    const dpr = window.devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)){ canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+    drawScene(ctx, contentRect());
+  }
+  requestAnimationFrame(render);
+}
+new ResizeObserver(() => S.dirty = true).observe(stage);
+
+/* =========================================================================
+   Eingabe: Werkzeuge, Erstellen, Auswählen, Verschieben
+   ========================================================================= */
+function evPx(e){ const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+function toNorm(px, r){ return [+((px[0] - r.x) / r.w).toFixed(5), +((px[1] - r.y) / r.h).toFixed(5)]; }
+function newShape(type, p){ return { id: rid(10), uid: S.uid, by: S.name, type, color: S.style.color, w: S.style.w, ls: S.style.ls, pts: [p.slice()] }; }
+let lastPrev = 0, lastLaser = 0, lastLive = 0;
+function sendPreview(shape, force){
+  const t = performance.now(); if (!force && t - lastPrev < 45) return; lastPrev = t;
+  send({ t: 'prev', shape: shape ? { ...shape, pts: shape.pts.map(p => p.slice()) } : null });
+}
+function emitAdd(s, noUndo){
+  const sh = JSON.parse(JSON.stringify(s));
+  if (!S.shapes.some(x => x.id === sh.id)) S.shapes.push(sh);
+  send({ t: 'add', shape: sh }); S.dirty = true;
+  if (!noUndo) pushUndo({ k: 'add', id: sh.id });
+  return sh;
+}
+function emitUpd(s, live){ send({ t: 'upd', shape: s, live: !!live }); }
+function emitDel(id, noUndo){
+  const s = S.shapes.find(x => x.id === id); if (!s) return;
+  if (!noUndo) pushUndo({ k: 'del', shape: JSON.parse(JSON.stringify(s)) });
+  S.shapes = S.shapes.filter(x => x.id !== id); send({ t: 'del', id }); if (S.sel === id) select(null); S.dirty = true;
+}
+function pushUndo(u){ S.undo.push(u); if (S.undo.length > 60) S.undo.shift(); }
+function undo(){
+  const u = S.undo.pop(); if (!u){ toast('Nichts zum Rückgängigmachen'); return; }
+  if (u.k === 'add') emitDel(u.id, true);
+  else if (u.k === 'del') emitAdd(u.shape, true);
+  else if (u.k === 'upd'){ const i = S.shapes.findIndex(x => x.id === u.before.id); if (i >= 0){ S.shapes[i] = u.before; emitUpd(u.before); S.dirty = true; } }
+}
+
+function setTool(t){
+  if (!T[t]) t = 'select';
+  if (S.creating) cancelCreate();
+  S.tool = t;
+  $$('#leftbar .lt[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  if (t !== 'select') select(null);
+  canvas.style.cursor = t === 'select' ? 'default' : t === 'erase' ? 'cell' : t === 'text' ? 'text' : t === 'laser' ? 'none' : 'crosshair';
+  updateHint(); updateStylebar();
+}
+function updateHint(){
+  const h = $('#hint'); let txt = '';
+  if (S.creating){
+    const c = S.creating, d = T[c.shape.type];
+    if (d.n === Infinity) txt = `Pfad: Punkte setzen, Doppelklick oder Enter beendet (${c.placed} Punkte)`;
+    else if (d.n === 2 && c.mode === 'click') txt = `${d.name.split(',')[0]}: zweiten Punkt setzen · Esc bricht ab`;
+  }
+  h.textContent = txt; h.classList.toggle('hidden', !txt);
+}
+function cancelCreate(){ if (S.creating){ S.creating = null; sendPreview(null, true); S.dirty = true; updateHint(); } }
+function finishCreate(){
+  const c = S.creating; if (!c) return;
+  const s = c.shape; S.creating = null;
+  const d = T[s.type];
+  if (d.n === Infinity){ s.pts = s.pts.slice(0, c.placed); if (s.pts.length < 2){ sendPreview(null, true); updateHint(); S.dirty = true; return; } }
+  else s.pts = s.pts.slice(0, d.n);
+  if (['trend','rect','fib'].includes(s.type)){
+    const r = contentRect(), a = P(s.pts[0], r), b = P(s.pts[1], r);
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 4){ sendPreview(null, true); updateHint(); S.dirty = true; return; }
+  }
+  sendPreview(null, true);
+  const added = emitAdd(s);
+  afterCreate(added);
+}
+function afterCreate(s){
+  updateHint();
+  if (!S.lockTool && !T[S.tool].free && S.tool !== 'laser' && S.tool !== 'erase'){ setTool('select'); select(s.id); }
+  S.dirty = true;
+}
+function select(id){
+  S.sel = id; S.dirty = true; updateStylebar();
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (!S.roomId || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!canDraw()){ if (S.tool !== 'select') toast('Zeichnen ist gerade nicht freigegeben.'); }
+  closePop();
+  const r = contentRect(), px = evPx(e), p = toNorm(px, r);
+  if (textBox){ closeTextInput(true); return; }
+  const tool = S.tool;
+  if (tool === 'select' || !canDraw()){
+    const cur = S.sel && S.shapes.find(x => x.id === S.sel);
+    const grip = rectGrip(px[0], px[1], r, cur && canEdit(cur) ? cur : null);
+    if (grip){ select(grip.s.id); startDrag(grip.s, 'handle', grip.hi, p, e); return; }
+    const hit = shapeAt(px[0], px[1], r);
+    if (hit){ select(hit.id); if (canEdit(hit)) startDrag(hit, 'move', -1, p, e); }
+    else select(null);
+    return;
+  }
+  if (tool === 'laser'){ canvas.setPointerCapture(e.pointerId); laserAt(p, true); return; }
+  if (tool === 'erase'){ const hit = shapeAt(px[0], px[1], r); if (hit && canEdit(hit)) emitDel(hit.id); else if (hit) toast('Das ist nicht deine Zeichnung.'); S.erasing = true; canvas.setPointerCapture(e.pointerId); return; }
+  if (tool === 'text'){ openTextInput(newShape('text', p), false, px); return; }
+  const d = T[tool];
+  if (d.free){ S.creating = { shape: newShape(tool, p), placed: 1, n: 0, free: true }; canvas.setPointerCapture(e.pointerId); sendPreview(S.creating.shape, true); S.dirty = true; return; }
+  if (!S.creating){
+    const s = newShape(tool, p);
+    if (d.n === 1){ S.creating = { shape: s, placed: 0, n: 1, mode: 'drag' }; canvas.setPointerCapture(e.pointerId); }
+    else { s.pts.push(p.slice()); S.creating = { shape: s, placed: 1, n: d.n, mode: 'pending', downPx: px }; canvas.setPointerCapture(e.pointerId); }
+  } else {
+    const c = S.creating;
+    c.shape.pts[c.placed] = p.slice(); c.placed++;
+    if (c.placed >= c.n || c.placed >= 60) { finishCreate(); return; }
+    c.shape.pts.push(p.slice());
+  }
+  sendPreview(S.creating && S.creating.shape, true); S.dirty = true; updateHint();
+});
+canvas.addEventListener('pointermove', e => {
+  if (!S.roomId) return;
+  const r = contentRect(), px = evPx(e), p = toNorm(px, r);
+  if (S.tool === 'laser'){ if (e.pointerType === 'mouse' || e.buttons) laserAt(p); return; }
+  if (S.tool === 'erase'){ if (S.erasing){ const hit = shapeAt(px[0], px[1], r); if (hit && canEdit(hit)) emitDel(hit.id); } return; }
+  if (S.drag){ dragMove(p, e); return; }
+  const c = S.creating;
+  if (c){
+    if (c.free){ const l = c.shape.pts[c.shape.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 0.0012 || c.shape.pts.length >= 1500) return; c.shape.pts.push(p); }
+    else if (c.n === 1){ if (e.buttons) c.shape.pts[0] = p; else return; }
+    else {
+      let q = p.slice();
+      if (e.shiftKey && c.placed >= 1 && c.shape.type === 'trend'){
+        const a = c.shape.pts[c.placed - 1], A = P(a, r);
+        if (Math.abs(px[0] - A[0]) > Math.abs(px[1] - A[1])) q[1] = a[1]; else q[0] = a[0];
+      }
+      c.shape.pts[c.placed] = q;
+    }
+    S.dirty = true; sendPreview(c.shape, false); return;
+  }
+  // Hover-Cursor im Auswahlmodus
+  if (S.tool === 'select' && !e.buttons){
+    const t = performance.now(); if (t - (S.hoverT || 0) < 40) return; S.hoverT = t;
+    const cur = S.sel && S.shapes.find(x => x.id === S.sel);
+    let cs = 'default';
+    const grip = rectGrip(px[0], px[1], r, cur && canEdit(cur) ? cur : null);
+    if (grip) cs = grip.s.type === 'rect' ? HANDLE_CURSOR[grip.hi] : 'grab';
+    else { const hit = shapeAt(px[0], px[1], r); if (hit) cs = canEdit(hit) ? 'move' : 'pointer'; }
+    canvas.style.cursor = cs;
+  }
+});
+function pointerUp(e){
+  S.erasing = false;
+  if (S.drag){ dragEnd(); return; }
+  const c = S.creating; if (!c) return;
+  if (c.free){ finishCreate(); return; }
+  if (c.n === 1){ finishCreate(); return; }
+  if (c.mode === 'pending'){
+    const px = evPx(e), moved = Math.hypot(px[0] - c.downPx[0], px[1] - c.downPx[1]) > 6;
+    if (moved){
+      c.placed = 2;
+      if (c.placed >= c.n){ finishCreate(); return; }
+      c.mode = 'click'; c.shape.pts.push(c.shape.pts[1].slice());
+    } else c.mode = 'click';
+    updateHint();
+  }
+}
+canvas.addEventListener('pointerup', pointerUp);
+canvas.addEventListener('pointercancel', pointerUp);
+canvas.addEventListener('dblclick', e => {
+  if (S.creating && T[S.creating.shape.type].n === Infinity){
+    // Doppelklick setzt 2 Klicks: den doppelten Punkt entfernen
+    const c = S.creating; if (c.placed > 1 && Math.hypot(c.shape.pts[c.placed - 1][0] - c.shape.pts[c.placed - 2][0], c.shape.pts[c.placed - 1][1] - c.shape.pts[c.placed - 2][1]) < 0.004) c.placed--;
+    finishCreate(); return;
+  }
+  if (S.tool === 'select' && S.sel){ const s = S.shapes.find(x => x.id === S.sel); if (s && s.type === 'text' && canEdit(s)) openTextInput(s, false, null, true); }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function startDrag(s, kind, hi, p, e){
+  S.drag = { id: s.id, kind, hi, start: p, before: JSON.parse(JSON.stringify(s)), shape: JSON.parse(JSON.stringify(s)), moved: false };
+  canvas.setPointerCapture(e.pointerId);
+}
+function dragMove(p){
+  const d = S.drag, s = d.shape;
+  const dx = p[0] - d.start[0], dy = p[1] - d.start[1];
+  if (!d.moved && Math.hypot(dx, dy) < 0.003) return;
+  d.moved = true;
+  if (d.kind === 'handle') moveHandle(s, d.hi, p, d.before);
+  else s.pts = d.before.pts.map(q => [+(q[0] + dx).toFixed(5), +(q[1] + dy).toFixed(5)]);
+  S.dirty = true;
+  const t = performance.now(); if (t - lastLive > 50){ lastLive = t; emitUpd(s, true); }
+}
+function dragEnd(){
+  const d = S.drag; S.drag = null;
+  if (!d) return;
+  if (d.moved){
+    const i = S.shapes.findIndex(x => x.id === d.id);
+    if (i >= 0){ S.shapes[i] = d.shape; emitUpd(d.shape, false); pushUndo({ k: 'upd', before: d.before }); }
+  }
+  S.dirty = true;
+}
+function laserAt(p, force){ const t = performance.now(); if (!force && t - lastLaser < 30) return; lastLaser = t; if (!canDraw()) return; send({ t: 'laser', x: p[0], y: p[1] }); const arr = S.lasers.get(S.uid) || []; arr.push({ x: p[0], y: p[1], t }); if (arr.length > 40) arr.shift(); S.lasers.set(S.uid, arr); }
+
+/* ---------- Text-Eingabe ---------- */
+let textBox = null;
+function openTextInput(shape, isNote, px, editing){
+  closeTextInput(false);
+  const r = contentRect(), anchor = P(shape.type === 'note' ? shape.pts[1] : shape.pts[0], r);
+  const inp = document.createElement(shape.type === 'note' ? 'textarea' : 'input');
+  inp.id = 'textInput'; inp.maxLength = 300; inp.placeholder = shape.type === 'note' ? 'Notiz, Strg+Enter zum Setzen' : 'Text, Enter zum Setzen';
+  if (inp.tagName === 'TEXTAREA') inp.rows = 2;
+  inp.value = editing ? (shape.text || '') : '';
+  inp.style.left = anchor[0] + 'px'; inp.style.top = anchor[1] + 'px';
+  inp.style.fontSize = (shape.type === 'note' ? 14 : textFs(shape, r)) + 'px'; inp.style.color = shape.color;
+  stage.appendChild(inp);
+  textBox = { inp, shape: JSON.parse(JSON.stringify(shape)), editing: !!editing };
+  inp.focus(); setTimeout(() => { if (textBox && textBox.inp === inp) inp.focus(); }, 0);
+  inp.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter' && (inp.tagName === 'INPUT' || ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); closeTextInput(true); }
+    if (ev.key === 'Escape') closeTextInput(false);
+  });
+  const opened = performance.now();
+  inp.addEventListener('blur', () => setTimeout(() => {
+    if (!textBox || textBox.inp !== inp) return;
+    if (performance.now() - opened < 400){ inp.focus(); return; } // der öffnende Klick selbst nimmt den Fokus kurz weg
+    closeTextInput(true);
+  }, 0));
+}
+function closeTextInput(commit){
+  if (!textBox) return;
+  const { inp, shape, editing } = textBox; textBox = null;
+  const txt = inp.value.trim(); inp.remove();
+  if (!commit || !txt){ S.dirty = true; return; }
+  shape.text = txt;
+  if (editing){ const i = S.shapes.findIndex(x => x.id === shape.id); if (i >= 0){ pushUndo({ k: 'upd', before: JSON.parse(JSON.stringify(S.shapes[i])) }); S.shapes[i] = shape; emitUpd(shape); } }
+  else afterCreate(emitAdd(shape));
+  S.dirty = true;
+}
+
+/* =========================================================================
+   Oberfläche
+   ========================================================================= */
+function buildLeftbar(){
+  const bar = $('#leftbar'); bar.innerHTML = '';
+  const sep = () => bar.appendChild(Object.assign(document.createElement('div'), { className: 'lsep' }));
+  const mk = (html, tip) => { const b = document.createElement('button'); b.className = 'lt'; b.innerHTML = html; if (tip) b.dataset.tip = tip; bar.appendChild(b); return b; };
+  for (const t of TOOLBAR){
+    if (t === '|'){ sep(); continue; }
+    const d = T[t], b = mk(icon(t), d.name + (d.kb ? '  (' + d.kb + ')' : ''));
+    b.dataset.tool = t; b.classList.toggle('on', t === S.tool);
+    b.onclick = () => setTool(t);
+  }
+  sep();
+  const tr = mk(icon('trash'), 'Meine Zeichnungen löschen'); tr.dataset.act = 'clearmine'; tr.onclick = clearMine;
+  updateLeftbarState();
+}
+function clearMine(){
+  const mine = S.shapes.filter(s => s.uid === S.uid);
+  if (!mine.length){ toast('Du hast gerade keine Zeichnungen.'); return; }
+  mine.forEach(s => pushUndo({ k: 'del', shape: JSON.parse(JSON.stringify(s)) }));
+  S.shapes = S.shapes.filter(s => s.uid !== S.uid); send({ t: 'clearmine' }); select(null); S.dirty = true;
+  toast('Deine Zeichnungen sind gelöscht. Strg+Z holt sie einzeln zurück.');
+}
+function updateLeftbarState(){
+  const ok = canDraw();
+  $$('#leftbar .lt[data-tool]').forEach(b => b.classList.toggle('dis', !ok && b.dataset.tool !== 'select'));
+  const tr = $('#leftbar [data-act="clearmine"]'); if (tr) tr.classList.toggle('dis', !ok);
+}
+function placePop(anchor, side){
+  const pop = $('#pop'); pop.classList.remove('hidden'); tip.style.opacity = 0;
+  const b = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x, y;
+  if (side === 'right'){ x = b.right + 6; y = b.top; }
+  else { x = b.right - pw; y = b.bottom + 6; }
+  x = clamp(x, 6, innerWidth - pw - 6); y = clamp(y, 6, innerHeight - ph - 6);
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+  S.popAnchor = anchor;
+}
+function closePop(){ $('#pop').classList.add('hidden'); S.popAnchor = null; }
+document.addEventListener('pointerdown', e => { if (!$('#pop').classList.contains('hidden') && !e.target.closest('#pop') && e.target.closest('button') !== S.popAnchor) closePop(); }, true);
+
+function updateStylebar(){
+  const sb = $('#stylebar');
+  const s = S.sel && S.shapes.find(x => x.id === S.sel);
+  const show = canDraw() && (S.tool !== 'select' || s) && !['laser','erase'].includes(S.tool);
+  sb.classList.toggle('hidden', !show);
+  if (!show) return;
+  const ed = s ? canEdit(s) : true;
+  const st = s ? { color: s.color, w: s.w || 2, ls: s.ls || 0 } : S.style;
+  $('#sbSwatch').style.background = st.color;
+  $$('#stylebar [data-w]').forEach(b => { b.classList.toggle('on', +b.dataset.w === st.w); b.disabled = !ed; });
+  $$('#stylebar [data-ls]').forEach(b => { b.classList.toggle('on', +b.dataset.ls === st.ls); b.disabled = !ed; });
+  $('#sbColor').disabled = !ed;
+  $('#sbSel').classList.toggle('hidden', !s);
+  if (s){
+    $('#sbAuthor').textContent = (s.uid === S.uid ? 'Deine ' : (authorOf(s) || 'Gast') + ' · ') + T[s.type].name.split(',')[0];
+    $('#sbText').classList.toggle('hidden', !(ed && (s.type === 'text' || s.type === 'note')));
+    $('#sbDel').classList.toggle('hidden', !ed);
+  }
+}
+function applyStyle(patch){
+  const s = S.sel && S.shapes.find(x => x.id === S.sel);
+  if (s && canEdit(s)){
+    pushUndo({ k: 'upd', before: JSON.parse(JSON.stringify(s)) });
+    Object.assign(s, patch); emitUpd(s); S.dirty = true;
+  } else {
+    Object.assign(S.style, patch);
+    ls.set('scolor', S.style.color); ls.set('sw', S.style.w); ls.set('sls', S.style.ls);
+  }
+  updateStylebar();
+}
+$$('#stylebar [data-w]').forEach(b => b.onclick = () => applyStyle({ w: +b.dataset.w }));
+$$('#stylebar [data-ls]').forEach(b => b.onclick = () => applyStyle({ ls: +b.dataset.ls }));
+$('#sbColor').onclick = () => {
+  const s = S.sel && S.shapes.find(x => x.id === S.sel), cur = s ? s.color : S.style.color;
+  const pop = $('#pop');
+  pop.innerHTML = `<div class="cgrid">${COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === cur ? 'on' : ''}"></button>`).join('')}</div>
+    <div style="padding:0 8px 8px"><input type="color" id="cCustom" value="${cur}" style="height:30px;padding:2px"></div>`;
+  $$('#pop [data-c]').forEach(b => b.onclick = () => { applyStyle({ color: b.dataset.c }); closePop(); });
+  $('#cCustom').onchange = e => { applyStyle({ color: validColor(e.target.value) }); closePop(); };
+  pop.style.minWidth = '0';
+  placePop($('#sbColor'), 'below');
+  const b = $('#sbColor').getBoundingClientRect(); pop.style.left = b.left + 'px';
+};
+$('#sbDel').onclick = () => { if (S.sel) emitDel(S.sel); };
+$('#sbText').onclick = () => { const s = S.sel && S.shapes.find(x => x.id === S.sel); if (s) openTextInput(s, false, null, true); };
+
+function toggleNames(){ S.showNames = !S.showNames; ls.set('names', S.showNames ? '1' : '0'); S.dirty = true; buildLeftbar(); toast(S.showNames ? 'Namen an allen Zeichnungen sichtbar' : 'Namen nur kurz nach dem Zeichnen'); }
+function toggleFreeze(){ if (!(isMod() || amSharer())) return; send({ t: 'freeze', on: !(S.room && S.room.frozen) }); }
+
+/* ---------- Kopfzeile, Bühne, Panel ---------- */
+function updateUI(){ updateTop(); updateStage(); renderPanel(); updateLeftbarState(); updateStylebar(); S.dirty = true; }
+function updateTop(){
+  const room = S.room;
+  if (!room){ $('#rName').textContent = 'Verbinde…'; return; }
+  $('#rName').textContent = room.name; document.title = room.name + ' · Chart Live';
+  const st = $('#rStatus'); st.className = 'pill ' + room.status; st.textContent = statusLabel(room.status);
+  const sh = room.sharer;
+  $('#liveInfo').classList.toggle('hidden', !sh);
+  if (sh) $('#liveName').textContent = sh.uid === S.uid ? 'Du' : sh.name;
+  $('#peopleCount').textContent = S.users.length;
+  $('#handDot').classList.toggle('hidden', !(isMod() && (room.hands || []).length));
+  $('#hostBtn').classList.toggle('hidden', !isMod());
+  // Teilen-Knopf
+  const b = $('#shareBtn'), st2 = S.share.state;
+  if (st2 === 'waiting'){ b.className = 'btn'; b.innerHTML = '✋ Warte auf Freigabe · Abbrechen'; }
+  else if (st2 === 'idle'){ b.className = 'btn primary'; b.innerHTML = icon('screen') + (room.sharer && !isMod() ? 'Melden zum Teilen' : 'Bildschirm teilen'); }
+  else { b.className = 'btn danger'; b.innerHTML = icon('screen') + (st2 === 'live' ? 'Teilen beenden' : 'Starte…'); }
+  b.disabled = room.status === 'closed' && !isMod();
+  const sharing = ['live','pushing','ok'].includes(st2);
+  $('#srcBtn').classList.toggle('hidden', !sharing);
+  $('#pipBtn').classList.toggle('hidden', !(sharing && window.documentPictureInPicture));
+  $('#pipBtn').classList.toggle('on', !!S.pip);
+}
+function updateStage(){
+  const room = S.room, has = !!video.srcObject;
+  $('#gridBg').classList.toggle('hidden', has);
+  const ph = $('#ph'); ph.classList.toggle('hidden', has);
+  const closedForMe = room && room.status === 'closed' && !isMod();
+  $('#closedOv').classList.toggle('hidden', !closedForMe);
+  $('#adminBar').classList.toggle('hidden', !(room && room.status === 'closed' && isMod() && room.fixed));
+  $('#noDraw').classList.toggle('hidden', !room || closedForMe || canDraw() || S.mobile);
+  if (!room || has) return;
+  const btn = $('#phBtn');
+  btn.classList.add('hidden');
+  $('#phIco').innerHTML = icon('screen');
+  if (S.share.state === 'waiting'){
+    $('#phBig').textContent = 'Warte auf Freigabe vom Host…';
+    $('#phSmall').textContent = 'Dein Fenster ist ausgewählt. Sobald der Host erlaubt, sehen es alle.';
+  } else if (room.sharer && !room.sharer.live){
+    $('#phBig').textContent = (room.sharer.uid === S.uid ? 'Du' : room.sharer.name) + ' startet die Übertragung…';
+    $('#phSmall').textContent = 'Einen Moment, das Bild kommt gleich.';
+  } else if (room.sharer){
+    $('#phBig').textContent = 'Bild wird geladen…'; $('#phSmall').textContent = room.sharer.name + ' teilt gerade.';
+  } else {
+    $('#phBig').textContent = 'Noch teilt niemand';
+    $('#phSmall').textContent = S.mobile ? 'Sobald jemand am PC teilt, siehst du es hier.' : 'Wähle dein TradingView- oder MT5-Fenster, nicht den ganzen Bildschirm. Zeichnen geht auch schon ohne Bild.';
+    if (!S.mobile && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !(room.status === 'closed' && !isMod())){
+      btn.classList.remove('hidden'); btn.innerHTML = icon('screen') + 'Bildschirm teilen';
+    }
+  }
+}
+$('#phBtn').onclick = shareClick;
+$('#shareBtn').onclick = shareClick;
+$('#srcBtn').onclick = switchSource;
+$('#pipBtn').onclick = openPip;
+$('#openNowBtn').onclick = () => send({ t: 'status', status: 'open' });
+const leaveOk = () => !window.__CL_P2P || window.__CL_P2P.confirmLeave();
+$('#backBtn').onclick = () => { if (leaveOk()) location.hash = ''; };
+$('#leaveBtn').onclick = () => { if (leaveOk()) location.hash = ''; };
+$('#linkBtn').onclick = () => copyLink(false);
+$('#peopleBtn').onclick = () => { S.panelOpen = !S.panelOpen; $('#panel').classList.toggle('hidden', !S.panelOpen); S.dirty = true; };
+$('#pnClose').onclick = () => { S.panelOpen = false; $('#panel').classList.add('hidden'); S.dirty = true; };
+$('#hostBtn').onclick = () => openHostMenu($('#hostBtn'));
+function copyLink(auto){
+  const link = location.origin + location.pathname + '#room=' + (S.roomId || '');
+  (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(
+    () => toast(auto ? 'Raum erstellt. Link ist kopiert, einfach in Discord einfügen.' : 'Einladungslink kopiert, einfach in Discord einfügen.', 4000),
+    () => toast('Link: ' + link, 6000));
+}
+
+function renderPanel(){
+  const room = S.room; if (!room) return;
+  const mod = isMod();
+  $('#pnTitle').textContent = 'Teilnehmer · ' + S.users.length;
+  const hands = room.hands || [];
+  let hh = '';
+  if (hands.length){
+    if (mod) hh = hands.map(h => `<div class="hcard"><div class="t">✋ <b>${esc(h.name)}</b> möchte seinen Bildschirm teilen</div>
+      <div class="row"><button class="btn green sm" data-ap="${esc(h.uid)}">Erlauben</button><button class="btn sm" data-dn="${esc(h.uid)}">Ablehnen</button></div></div>`).join('');
+    else hh = `<div class="queue">Warteschlange: ${hands.map(h => esc(h.uid === S.uid ? 'Du' : h.name)).join(', ')}</div>`;
+  }
+  $('#pnHands').innerHTML = hh;
+  $$('#pnHands [data-ap]').forEach(b => b.onclick = () => send({ t: 'approve', uid: b.dataset.ap }));
+  $$('#pnHands [data-dn]').forEach(b => b.onclick = () => send({ t: 'deny', uid: b.dataset.dn }));
+  $('#pnUsers').innerHTML = S.users.map(u => {
+    const badges = [];
+    if (room.sharer && room.sharer.uid === u.uid) badges.push('<span class="bdg live">teilt</span>');
+    if (u.uid === room.hostUid) badges.push('<span class="bdg host">Host</span>');
+    if (u.admin) badges.push('<span class="bdg adm">Admin</span>');
+    if (u.mobile) badges.push('<span class="bdg">Handy</span>');
+    if (room.drawPolicy === 'selected' && (room.allowed || []).includes(u.uid)) badges.push('<span class="bdg">✏️</span>');
+    const menu = mod && u.uid !== S.uid ? `<button class="ib" data-um="${esc(u.uid)}">${icon('more')}</button>` : '';
+    return `<div class="urow"><span class="dot" style="background:${validColor(u.color)}"></span><span class="nm">${esc(u.name)}${u.uid === S.uid ? ' <span class="muted">(du)</span>' : ''}</span>${badges.join('')}${menu}</div>`;
+  }).join('');
+  $$('#pnUsers [data-um]').forEach(b => b.onclick = () => openUserMenu(b.dataset.um, b));
+}
+function openUserMenu(uid, anchor){
+  const u = userBy(uid); if (!u) return;
+  const room = S.room, allowed = (room.allowed || []).includes(uid);
+  const pop = $('#pop');
+  pop.innerHTML = `<div class="mh">${esc(u.name)}</div>
+    ${!(room.fixed && !S.you.admin) && uid !== room.hostUid ? `<button class="mi" data-a="host">Zum Host machen</button>` : ''}
+    ${room.drawPolicy === 'selected' ? `<button class="mi" data-a="allow">${allowed ? 'Zeichnen entziehen' : 'Zeichnen erlauben'}</button>` : ''}
+    ${room.sharer && room.sharer.uid === uid ? `<button class="mi" data-a="stop">Übertragung beenden</button>` : ''}
+    <div class="msep"></div><button class="mi dng" data-a="kick">Aus dem Raum werfen</button>`;
+  const on = (a, fn) => { const b = pop.querySelector(`[data-a="${a}"]`); if (b) b.onclick = () => { closePop(); fn(); }; };
+  on('host', () => send({ t: 'makehost', uid }));
+  on('allow', () => send({ t: 'allow', uid, on: !allowed }));
+  on('stop', () => send({ t: 'share-stop' }));
+  on('kick', () => { if (confirm(u.name + ' aus dem Raum werfen? Er/sie kommt bis zum Schließen nicht mehr rein.')) send({ t: 'kick', uid }); });
+  placePop(anchor, 'below');
+}
+function openHostMenu(anchor){
+  const room = S.room; if (!room) return;
+  const pop = $('#pop');
+  const stBtns = (room.fixed ? ['open','locked','closed'] : ['open','locked']).map(st => `<button data-st="${st}" class="${room.status === st ? 'on' : ''}">${statusLabel(st)}</button>`).join('');
+  pop.innerHTML = `<div class="mh">Raumstatus</div><div class="seg">${stBtns}</div>
+    <div class="muted" style="font-size:11.5px;padding:0 10px 6px;max-width:270px;white-space:normal">${room.fixed ? 'Geschlossen: Wartende sehen einen Hinweis und kommen automatisch rein, sobald du öffnest.' : 'Gesperrt: Wer drin ist, bleibt. Niemand Neues kommt rein.'}</div>
+    <div class="msep"></div>
+    <div class="chk" data-a="auto"><span class="tg ${room.autoApprove ? 'on' : ''}"></span>Teilen ohne Freigabe</div>
+    <div class="chk" data-a="freeze"><span class="tg ${room.frozen ? 'on' : ''}"></span>Standbild für alle (Taste F)</div>
+    <div class="msep"></div>
+    <div class="mh">Wer darf zeichnen</div>
+    <div class="seg"><button data-dp="all" class="${room.drawPolicy === 'all' ? 'on' : ''}">Alle</button><button data-dp="selected" class="${room.drawPolicy === 'selected' ? 'on' : ''}">Ausgewählte</button><button data-dp="host" class="${room.drawPolicy === 'host' ? 'on' : ''}">Host</button></div>
+    <div class="msep"></div>
+    ${room.sharer ? `<button class="mi" data-a="stopshare">Aktuelle Übertragung beenden</button>` : ''}
+    <button class="mi" data-a="clear">Alle Zeichnungen löschen</button>
+    ${!room.fixed ? `<div class="msep"></div><button class="mi dng" data-a="end">Raum für alle beenden</button>` : ''}`;
+  $$('#pop [data-st]').forEach(b => b.onclick = () => { send({ t: 'status', status: b.dataset.st }); closePop(); });
+  $$('#pop [data-dp]').forEach(b => b.onclick = () => { send({ t: 'policy', draw: b.dataset.dp }); closePop(); if (b.dataset.dp === 'selected') toast('Im Teilnehmer-Panel über „⋯“ einzelnen Leuten das Zeichnen erlauben.', 4500); });
+  pop.querySelector('[data-a="auto"]').onclick = () => { send({ t: 'policy', auto: !room.autoApprove }); closePop(); };
+  pop.querySelector('[data-a="freeze"]').onclick = () => { toggleFreeze(); closePop(); };
+  const ss = pop.querySelector('[data-a="stopshare"]'); if (ss) ss.onclick = () => { send({ t: 'share-stop' }); closePop(); };
+  pop.querySelector('[data-a="clear"]').onclick = () => { S.shapes = []; S.undo = []; select(null); send({ t: 'clearall' }); closePop(); S.dirty = true; };
+  const en = pop.querySelector('[data-a="end"]'); if (en) en.onclick = () => { if (confirm('Raum für alle beenden?')) send({ t: 'status', status: 'end' }); closePop(); };
+  placePop(anchor, 'below');
+}
+function showHandCard(h){
+  if (document.getElementById('hc_' + h.uid)) return;
+  beep();
+  const c = document.createElement('div'); c.className = 'rcard'; c.id = 'hc_' + h.uid;
+  c.innerHTML = `<div class="t">✋ <b>${esc(h.name)}</b> möchte seinen Bildschirm teilen</div><div class="row"><button class="btn green sm" data-a="ok" style="flex:1">Erlauben</button><button class="btn sm" data-a="no" style="flex:1">Ablehnen</button></div>`;
+  c.querySelector('[data-a="ok"]').onclick = () => { send({ t: 'approve', uid: h.uid }); c.remove(); };
+  c.querySelector('[data-a="no"]').onclick = () => { send({ t: 'deny', uid: h.uid }); c.remove(); };
+  $('#cards').appendChild(c);
+  setTimeout(() => c.remove(), 30000);
+}
+
+/* ---------- Qualitäts-Anzeige (Taste I) ---------- */
+let statPrev = { bytes: 0, t: 0 };
+async function updateStats(){
+  const el = $('#stats');
+  if (!S.showStats || !S.roomId){ el.classList.add('hidden'); return; }
+  try {
+    let txt = '', warn = false;
+    if (S.share.pc && S.share.state === 'live'){
+      let bytes = 0, w = 0, h = 0, fps = 0;
+      (await S.share.pc.getStats()).forEach(x => { if (x.type === 'outbound-rtp' && x.kind === 'video'){ bytes += x.bytesSent || 0; if ((x.frameWidth || 0) > w){ w = x.frameWidth; h = x.frameHeight; fps = x.framesPerSecond || fps; } } });
+      const now = performance.now(), rate = statPrev.t ? (bytes - statPrev.bytes) * 8 / 1e6 / ((now - statPrev.t) / 1000) : 0; statPrev = { bytes, t: now };
+      txt = `Du sendest ${w}×${h} · ${Math.round(fps)} fps · ${rate.toFixed(1)} Mbit/s`; warn = h > 0 && h < 700;
+    } else if (S.view.pc){
+      let bytes = 0, w = 0, h = 0, fps = 0;
+      (await S.view.pc.getStats()).forEach(x => { if (x.type === 'inbound-rtp' && x.kind === 'video'){ bytes += x.bytesReceived || 0; w = x.frameWidth || w; h = x.frameHeight || h; fps = x.framesPerSecond || fps; } });
+      const now = performance.now(), rate = statPrev.t ? (bytes - statPrev.bytes) * 8 / 1e6 / ((now - statPrev.t) / 1000) : 0; statPrev = { bytes, t: now };
+      txt = `${w}×${h} · ${Math.round(fps)} fps · ${rate.toFixed(1)} Mbit/s`; warn = h > 0 && h < 700;
+    } else { el.classList.add('hidden'); return; }
+    el.textContent = txt; el.classList.toggle('warn', warn); el.classList.remove('hidden');
+  } catch(e){}
+}
+setInterval(updateStats, 1000);
+
+/* ---------- Tastatur ---------- */
+document.addEventListener('keydown', e => {
+  if (!S.roomId || $('#room').classList.contains('hidden')) return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+  if (textBox){ textBox.inp.focus(); return; } // Text-Feld offen: Tasten gehören dorthin, keine Werkzeug-Kürzel
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); return; }
+  if (e.altKey && !e.ctrlKey){
+    const m = { t: 'trend', f: 'fib' }[e.key.toLowerCase()];
+    if (m && canDraw()){ e.preventDefault(); setTool(m); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape'){
+    if (S.creating){ if (T[S.creating.shape.type].n === Infinity && S.creating.placed >= 2) finishCreate(); else cancelCreate(); }
+    else if (S.sel) select(null); else setTool('select');
+    closePop(); return;
+  }
+  if (k === 'enter' && S.creating && T[S.creating.shape.type].n === Infinity){ finishCreate(); return; }
+  if ((k === 'delete' || k === 'backspace') && S.sel){ const s = S.shapes.find(x => x.id === S.sel); if (s && canEdit(s)){ e.preventDefault(); emitDel(s.id); } return; }
+  const map = { v: 'select', p: 'pen', r: 'rect', l: 'trend', g: 'fib', m: 'marker', t: 'text', x: 'laser', e: 'erase' };
+  if (map[k] && (canDraw() || map[k] === 'select')){ setTool(map[k]); return; }
+  if (k === 'n') toggleNames();
+  else if (k === 'f') toggleFreeze();
+  else if (k === 'i'){ S.showStats = !S.showStats; updateStats(); }
+  else if (/^[0-9]$/.test(k) && canDraw()){ const c = COLORS[(+k + 9) % 10]; applyStyle({ color: c }); }
+});
+
+/* ---------- Tooltips ---------- */
+const tip = $('#tip');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tip]');
+  if (!el || S.mobile || !$('#pop').classList.contains('hidden')){ tip.style.opacity = 0; return; }
+  tip.textContent = el.dataset.tip;
+  const b = el.getBoundingClientRect(), side = el.closest('#leftbar');
+  if (side){ tip.style.left = (b.right + 8) + 'px'; tip.style.top = (b.top + b.height / 2 - 13) + 'px'; }
+  else { tip.style.left = clamp(b.left + b.width / 2 - tip.offsetWidth / 2, 6, innerWidth - tip.offsetWidth - 6) + 'px'; tip.style.top = (b.bottom + 6) + 'px'; }
+  tip.style.opacity = 1;
+});
+
+addEventListener('beforeunload', () => { if (S.share.state !== 'idle') send({ t: S.share.state === 'waiting' ? 'share-cancel' : 'share-stop' }); });
+
+boot();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
